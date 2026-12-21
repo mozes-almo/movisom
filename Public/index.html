@@ -16,7 +16,10 @@
   --radius:20px;--shadow:0 14px 36px rgba(8,40,70,.10);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;-moz-text-size-adjust:100%;text-size-adjust:100%}
+html,body{overflow-x:clip}
+.f-cols>*,.howto li,.paylist li,.contact,.faq details{min-width:0;overflow-wrap:anywhere}
+.f-cols a,.f-cols span,.f-cols p{overflow-wrap:anywhere}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
