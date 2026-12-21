@@ -5,7 +5,7 @@
 
   // O site (pasta public) é servido pelo Worker, que põe o catálogo na página.
   "assets": {
-    "directory": "./public",
+    "directory": "./Public",
     "binding": "ASSETS",
     "run_worker_first": true,
     "html_handling": "none"
@@ -13,6 +13,6 @@
 
   // Base de dados D1. Troque o texto abaixo pelo ID da sua base de dados (ver GUIA.md).
   "d1_databases": [
-    { "binding": "DB", "database_name": "movisom", "database_id": "COLOQUE-AQUI-O-DATABASE-ID" }
+    { "binding": "DB", "database_name": "movisom", "database_id": "ebaa4acd-d3b8-4dd4-b917-1cfdbd204629" }
   ]
 }
