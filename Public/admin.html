@@ -9,7 +9,7 @@
 <style>
 :root{--brand:#0369a1;--brand-d:#075985;--ink:#0b2136;--muted:#5b6b7b;--bg:#f2f5f9;--card:#fff;--line:#dbe3ec;--bad:#c8102e;--bad-bg:#fdecef;--good:#0a7d4b;--good-bg:#e6f6ee;--warn:#9a5b00;--warn-bg:#fff4dc;--r:14px}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;-moz-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 [hidden]{display:none!important}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -380,8 +380,8 @@ async function load(quiet) {
   try { S = await api("GET", "/api/admin/data"); render(); }
   catch (e) {
     if (e.setup) { renderTabs(); $("view").innerHTML = `<div class="card stack"><h2>Preparar a loja</h2><p style="margin:0">A base de dados está vazia. Escolha como começar:</p>
-      <div><button class="btn" data-act="setup-seed" type="button">Criar e carregar os dados de exemplo (210 produtos)</button></div>
-      <div><button class="btn ghost" data-act="setup-empty" type="button">Criar vazia (começo do zero)</button></div>
+      <div><button class="btn" data-act="setup-seed" type="button" style="white-space:normal;height:auto;min-height:44px;padding:10px 16px;text-align:center;max-width:100%">Criar e carregar os dados de exemplo (210 produtos)</button></div>
+      <div><button class="btn ghost" data-act="setup-empty" type="button" style="white-space:normal;height:auto;min-height:44px;padding:10px 16px;text-align:center;max-width:100%">Criar vazia (começo do zero)</button></div>
       <small class="muted">Os dados de exemplo servem para ver como fica. Depois pode trocá-los pelos produtos reais.</small></div>`; return; }
     if (!quiet) toast(e.message, true);
   }
