@@ -1,0 +1,18 @@
+{
+  "name": "movisom",
+  "main": "worker.js",
+  "compatibility_date": "2025-01-01",
+
+  // O site (pasta public) é servido pelo Worker, que põe o catálogo na página.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none"
+  },
+
+  // Base de dados D1. Troque o texto abaixo pelo ID da sua base de dados (ver GUIA.md).
+  "d1_databases": [
+    { "binding": "DB", "database_name": "movisom", "database_id": "COLOQUE-AQUI-O-DATABASE-ID" }
+  ]
+}
