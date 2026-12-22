@@ -186,6 +186,7 @@ dialog .foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;posit
     </div>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Secções do painel"></nav>
   </header>
+  <div id="newbar" class="note info" role="status" hidden style="margin:12px 16px 0;display:none;gap:8px;align-items:center;flex-wrap:wrap"></div>
   <main id="view" aria-live="polite"></main>
 </div>
 
@@ -208,6 +209,7 @@ dialog .foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;posit
     <label class="f">Desconto (%)<input id="pf-promo" type="number" inputmode="numeric" min="0" max="90" step="1" value="0"></label>
   </div>
   <div class="muted" id="pf-calc" style="font-size:13px"></div>
+  <label class="f">Stock (unidades na loja)<input id="pf-stock" type="number" inputmode="numeric" min="0" step="1" placeholder="Deixe vazio para não controlar o stock"><small class="muted" style="font-weight:400">Com um número, o stock desce sozinho a cada encomenda e o produto aparece «Esgotado» na loja quando chega a 0.</small></label>
   <fieldset style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0">
     <legend style="font-size:13px;font-weight:700;color:var(--muted);padding:0 6px">Opções com preços diferentes (tamanho, armazenamento…)</legend>
     <div id="pf-opts" class="stack" style="gap:8px"></div>
@@ -382,6 +384,7 @@ async function act(fn, okMsg) { try { const r = await fn(); if (okMsg) toast(okM
 
 /* ---------- estado ---------- */
 let S = {products: [], banners: [], orders: [], refunds: [], expenses: []};
+const LOW_STOCK = 3; // "stock baixo" a partir deste número de unidades
 let tab = "resumo";
 const P = {key: "mes", from: "", to: ""};
 const UI = {q: "", cat: "", only: "", limit: 60, ostatus: "pendente", oq: "", cq: "", csub: "contas", sq: ""};
@@ -406,17 +409,17 @@ function periodBar() {
     ${P.key === "custom" ? `<input type="date" id="p-from" value="${esc(P.from || f)}" aria-label="De"><input type="date" id="p-to" value="${esc(P.to || t)}" aria-label="Até">` : ""}</div>`;
 }
 
-const TABS = [["resumo","Resumo"],["encomendas","Encomendas"],["clientes","Clientes"],["produtos","Produtos"],["banners","Banners"],["despesas","Despesas"],["lucro","Lucro e perdas"],["definicoes","Definições"]];
+const TABS = [["resumo","Resumo"],["encomendas","Encomendas"],["clientes","Clientes"],["produtos","Produtos"],["avaliacoes","Avaliações"],["banners","Banners"],["despesas","Despesas"],["lucro","Lucro e perdas"],["definicoes","Definições"]];
 function renderTabs() {
   const pend = S.orders.filter(o => o.status === "pendente").length;
   $("tabs").innerHTML = TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${l}${k === "encomendas" && pend ? `<span class="tabbadge" title="Por confirmar">${pend}</span>` : ""}</button>`).join("");
 }
 function render() {
   renderTabs();
-  ({resumo: viewResumo, encomendas: viewOrders, clientes: viewCustomers, produtos: viewProducts, banners: viewBanners, despesas: viewExpenses, lucro: viewPL, definicoes: viewSettings})[tab]();
+  ({resumo: viewResumo, encomendas: viewOrders, clientes: viewCustomers, produtos: viewProducts, avaliacoes: viewReviews, banners: viewBanners, despesas: viewExpenses, lucro: viewPL, definicoes: viewSettings})[tab]();
 }
 async function load(quiet) {
-  try { S = await api("GET", "/api/admin/data"); render(); }
+  try { S = await api("GET", "/api/admin/data"); pulseBase(); render(); }
   catch (e) {
     if (e.setup) { renderTabs(); $("view").innerHTML = `<div class="card stack"><h2>Preparar a loja</h2><p style="margin:0">A base de dados está vazia. Escolha como começar:</p>
       <div><button class="btn" data-act="setup-seed" type="button" style="white-space:normal;height:auto;min-height:44px;padding:10px 16px;text-align:center;max-width:100%">Criar e carregar os dados de exemplo (210 produtos)</button></div>
@@ -451,6 +454,7 @@ function viewResumo() {
   const r = computePL(S, f, t);
   const pend = S.orders.filter(o => o.status === "pendente");
   const noCostProducts = S.products.filter(p => p.active && !p.cost).length;
+  const tracked = S.products.filter(p => p.stock != null), lowStock = tracked.filter(p => p.active && p.stock <= LOW_STOCK), outStock = lowStock.filter(p => p.stock === 0);
   const months = monthsBack(6, today());
   const rows = months.map(m => ({m, ...computePL(S, m, monthEnd(m))}));
   $("view").innerHTML = `
@@ -462,6 +466,10 @@ function viewResumo() {
       <button class="kpi" data-tab-go="encomendas" type="button"><small>Por confirmar</small><b>${pend.length}</b><em class="muted">${money(sum(pend, o => o.total))}</em></button>
       <div class="kpi"><small>Devoluções</small><b>${money(r.refunded)}</b><em class="muted">${r.refunds.length} registos</em></div>
     </div>
+    ${lowStock.length ? `<div class="note warn">${outStock.length ? `<b>${outStock.length} ${outStock.length === 1 ? "produto esgotado" : "produtos esgotados"}</b>` : ""}${outStock.length && lowStock.length > outStock.length ? " e " : ""}${lowStock.length > outStock.length ? `<b>${lowStock.length - outStock.length} com stock baixo</b>` : ""}. <button data-act="see-low" type="button" style="border:0;background:none;padding:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer">Ver produtos</button>.</div>` : ""}
+    <div class="card stack" style="margin-bottom:14px;gap:6px"><h3>Stock</h3>${tracked.length
+      ? `<div>${sum(tracked, p => p.stock)} unidades em ${tracked.length} ${tracked.length === 1 ? "produto" : "produtos"} · valor a preço de custo <b>${money(sum(tracked, p => p.stock * p.cost))}</b> · valor de venda <b>${money(sum(tracked, p => p.stock * priceNow(p)))}</b></div>`
+      : `<div class="muted">Ainda não controla o stock de nenhum produto. Em <a href="#" data-tab-go="produtos">Produtos</a>, carregue em «Stock» e escreva quantas unidades tem.</div>`}</div>
     <div class="card chart"><div class="row" style="justify-content:space-between"><h3>Lucro líquido por mês (últimos 6 meses)</h3><button class="btn ghost sm" id="chart-toggle" type="button">Ver tabela</button></div>
       <div id="chart-svg">${chartSvg(months)}</div>
       <div id="chart-tbl" class="scroll" hidden><table><tr><th>Mês</th><th>Vendas</th><th>Despesas</th><th>Lucro líquido</th></tr>${rows.map(x => `<tr><td>${esc(x.m.slice(0, 7))}</td><td>${money(x.net)}</td><td>${money(x.expenses)}</td><td class="${x.netProfit < 0 ? "neg" : "pos"}">${x.netProfit < 0 ? "−" : ""}${money(Math.abs(x.netProfit))}</td></tr>`).join("")}</table></div>
@@ -630,7 +638,8 @@ function priceNow(p) { return discount(p.price, p.promo); }
 function filtered() {
   const q = UI.q.toLowerCase();
   return S.products.filter(p => (!q || (p.name + " " + p.brand + " " + p.type).toLowerCase().includes(q)) && (!UI.cat || p.category === UI.cat)
-    && (UI.only === "" || (UI.only === "promo" && p.promo) || (UI.only === "nocost" && !p.cost) || (UI.only === "off" && !p.active)));
+    && (UI.only === "" || (UI.only === "promo" && p.promo) || (UI.only === "nocost" && !p.cost) || (UI.only === "off" && !p.active)
+      || (UI.only === "low" && p.stock != null && p.stock <= LOW_STOCK) || (UI.only === "nostock" && p.stock == null)));
 }
 function photoUrl(ref) { if (!ref || !ref.startsWith("i:")) return ""; return DEMO ? (DIMGS[ref.slice(2)] || "") : "/api/img/" + ref.slice(2); }
 function productHtml(p) {
@@ -641,8 +650,9 @@ function productHtml(p) {
     <div class="thumb">${url ? `<img src="${esc(url)}" alt="" loading="lazy">` : p.photo ? "foto no site" : esc(p.icon)}</div>
     <div class="pinfo"><b title="${esc(p.name)}">${esc(p.name)}</b><small>${esc(p.category)} › ${esc(p.type)}${p.brand ? " · " + esc(p.brand) : ""}</small>
       <div class="price">${p.promo ? `<s>${money(p.price)}</s>` : ""}<b style="display:inline">${p.options.length ? "desde " : ""}${money(now)}</b>
-        ${p.promo ? `<span class="pill off">−${p.promo}%</span>` : ""} ${p.cost ? `<small>· custo ${money(p.cost)} · margem ${margin}%</small>` : `<span class="pill warn">sem custo</span>`} ${p.active ? "" : '<span class="pill off">escondido</span>'}</div></div>
-    <div class="acts"><button class="btn sm ghost" data-act="edit-product" data-id="${p.id}">Editar</button><button class="btn sm danger" data-act="del-product" data-id="${p.id}">Apagar</button></div></div>`;
+        ${p.promo ? `<span class="pill off">−${p.promo}%</span>` : ""} ${p.cost ? `<small>· custo ${money(p.cost)} · margem ${margin}%</small>` : `<span class="pill warn">sem custo</span>`} ${p.active ? "" : '<span class="pill off">escondido</span>'}
+        ${p.stock == null ? "" : p.stock === 0 ? '<span class="pill off">esgotado</span>' : `<span class="pill ${p.stock <= LOW_STOCK ? "warn" : "good"}">stock: ${p.stock}</span>`}</div></div>
+    <div class="acts"><button class="btn sm ghost" data-act="stock" data-id="${p.id}">Stock</button><button class="btn sm ghost" data-act="edit-product" data-id="${p.id}">Editar</button><button class="btn sm danger" data-act="del-product" data-id="${p.id}">Apagar</button></div></div>`;
 }
 function bulkBar() {
   const n = SEL.size;
@@ -667,7 +677,7 @@ function viewProducts() {
       <div class="row"><button class="btn sm" data-act="group-promo" type="button">Aplicar desconto</button><button class="btn sm danger" data-act="group-unpromo" type="button">Tirar desconto</button></div></div>
     <div class="row" style="margin-bottom:10px"><input id="p-q" class="grow" placeholder="Procurar produto…" value="${esc(UI.q)}">
       <select id="p-cat" class="grow" aria-label="Categoria"><option value="">Todas as categorias</option>${CATS.map(c => `<option ${UI.cat === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
-      <select id="p-only" class="grow" aria-label="Filtro">${[["", "Todos"], ["promo", "Com desconto"], ["nocost", "Sem preço de custo"], ["off", "Escondidos"]].map(([k, l]) => `<option value="${k}" ${UI.only === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      <select id="p-only" class="grow" aria-label="Filtro">${[["", "Todos"], ["promo", "Com desconto"], ["nocost", "Sem preço de custo"], ["low", "Stock baixo ou esgotado"], ["nostock", "Sem stock controlado"], ["off", "Escondidos"]].map(([k, l]) => `<option value="${k}" ${UI.only === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
     <div class="bulk" id="bulk" hidden><b id="bulk-n"></b><input id="b-pct" type="number" inputmode="numeric" min="1" max="90" placeholder="%" aria-label="Percentagem"><button class="btn sm" data-act="bulk-promo" type="button">Aplicar desconto</button><button class="btn sm danger" data-act="bulk-unpromo" type="button">Tirar desconto</button><button class="btn sm ghost" data-act="sel-clear" type="button">Limpar</button></div>
     <div class="row" style="justify-content:space-between;margin-bottom:8px"><small id="pcount"></small><button class="btn sm ghost" data-act="sel-all" type="button">Seleccionar todos os filtrados</button></div>
     <div class="list" id="plist"></div>`;
@@ -740,11 +750,74 @@ function viewPL() {
     <div class="row" style="margin-top:14px"><button class="btn ghost" data-act="csv-pl" type="button">Descarregar vendas (CSV)</button></div>`;
 }
 
+/* ---------- Avaliações ---------- */
+function reviewHtml(r) {
+  return `<div class="card stack" style="gap:6px${r.hidden ? ";opacity:.65" : ""}">
+    <div><b style="color:#b45309;letter-spacing:1px">${"★".repeat(r.stars)}${"☆".repeat(5 - r.stars)}</b> <b>${esc(r.product || "Produto apagado")}</b> ${r.verified ? '<span class="pill good">compra verificada</span>' : ""} ${r.hidden ? '<span class="pill off">escondida</span>' : ""}</div>
+    <small class="muted">${esc(r.name)}${r.email ? " · " + esc(r.email) : ""} · ${esc(niceStamp(r.created_at))}</small>
+    ${r.text ? `<div style="white-space:pre-wrap">${esc(r.text)}</div>` : `<div class="muted">(sem texto)</div>`}
+    ${r.rec ? `<small>👍 Recomenda a um amigo</small>` : ""}
+    ${r.reply ? `<div class="note info" style="margin:0;white-space:pre-wrap"><b>Resposta da loja:</b> ${esc(r.reply)}</div>` : ""}
+    <div class="row"><button class="btn sm ghost" data-act="rv-reply" data-id="${r.id}" type="button">${r.reply ? "Alterar resposta" : "Responder"}</button><button class="btn sm ghost" data-act="rv-hide" data-id="${r.id}" type="button">${r.hidden ? "Mostrar na loja" : "Esconder"}</button><button class="btn sm danger" data-act="rv-del" data-id="${r.id}" type="button">Apagar</button></div></div>`;
+}
+function viewReviews() {
+  const l = S.reviews || [], vis = l.filter(r => !r.hidden), avg = vis.length ? sum(vis, r => r.stars) / vis.length : 0;
+  $("view").innerHTML = `<div class="pagehead"><h2>Avaliações</h2></div>
+    <div class="note info">As avaliações são escritas por clientes com conta e ficam logo visíveis para todos na loja. Pode responder, esconder ou apagar.${vis.length ? ` <b>${vis.length} ${vis.length === 1 ? "visível" : "visíveis"} · média ${avg.toFixed(1).replace(".", ",")} de 5.</b>` : ""}</div>
+    <div class="list">${l.length ? l.map(reviewHtml).join("") : `<div class="card muted">Ainda não há avaliações.</div>`}</div>`;
+}
+
+/* ---------- avisos de novas encomendas ---------- */
+const PULSE = {timer: null, last: "", review: 0, ready: false, title: document.title, flash: null, ctx: null};
+function beep() {
+  try {
+    const C = window.AudioContext || window.webkitAudioContext, a = PULSE.ctx || (PULSE.ctx = new C());
+    if (a.state === "suspended") a.resume();
+    [[0, 880], [.22, 1175], [.44, 1568]].forEach(([t, f]) => {
+      const o = a.createOscillator(), g = a.createGain(), at = a.currentTime + t;
+      o.frequency.value = f; g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(.3, at + .02); g.gain.exponentialRampToValueAtTime(.0001, at + .2);
+      o.connect(g); g.connect(a.destination); o.start(at); o.stop(at + .21);
+    });
+  } catch (e) {}
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+}
+function pulseBase() { // o que o painel já conhece
+  PULSE.last = S.orders.reduce((m, o) => o.source === "online" && o.created_at > m ? o.created_at : m, "");
+  PULSE.review = (S.reviews || []).reduce((m, r) => Math.max(m, r.id), 0);
+  PULSE.ready = true;
+}
+function newBar(html) {
+  const bar = $("newbar");
+  bar.innerHTML = html; bar.hidden = !html; bar.style.display = html ? "flex" : "none";
+  clearInterval(PULSE.flash); document.title = PULSE.title;
+  if (html) { let on = false; PULSE.flash = setInterval(() => { on = !on; document.title = on ? "🔔 Nova encomenda!" : PULSE.title; }, 1000); }
+}
+const busy = () => !!document.querySelector("dialog[open]") || !!(document.activeElement && document.activeElement.closest && document.activeElement.closest("#view") && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+async function pulse() {
+  if (!token || !PULSE.ready || $("app").hidden) return;
+  let p; try { p = await api("GET", "/api/admin/pulse"); } catch (e) { return; }
+  const order = p.last && p.last.created_at > PULSE.last, review = p.review > PULSE.review;
+  if (!order && !review) return;
+  if (order) {
+    PULSE.last = p.last.created_at; beep();
+    newBar(`<span class="grow">🔔 <b>Nova encomenda ${esc(p.last.id)}</b> · ${esc(p.last.name)} · ${esc(money(p.last.total))}</span><button class="btn sm" data-act="see-new" type="button">Ver</button><button class="btn sm ghost" data-act="hide-new" type="button">Fechar</button>`);
+  }
+  if (review) { PULSE.review = p.review; toast("Nova avaliação de um cliente ⭐"); }
+  if (!busy()) await load(true); // a meio de escrever não se mexe no ecrã; «Ver» actualiza
+}
+function pulseStart() { clearInterval(PULSE.timer); PULSE.timer = setInterval(pulse, 30000); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) pulse(); });
+
 /* ---------- Definições ---------- */
 function viewSettings() {
   $("view").innerHTML = `<div class="pagehead"><h2>Definições</h2></div>
     <div class="stack">
-    <div class="card stack"><h3>Cópia de segurança</h3><p class="muted" style="margin:0">Descarrega todos os dados (produtos, banners, encomendas, devoluções, despesas) num ficheiro. Guarde-o de vez em quando.</p><div><button class="btn" data-act="backup" type="button">Descarregar cópia (JSON)</button></div></div>
+    <div class="card stack"><h3>Avisos de novas encomendas</h3>
+      <p class="muted" style="margin:0">Com o painel aberto, ouve um som e aparece um aviso no cimo do ecrã quando chega uma encomenda (o painel verifica de 30 em 30 segundos).</p>
+      <div>Telegram: ${S.notify && S.notify.telegram ? '<span class="pill good">ligado ✓</span>' : '<span class="pill">por ligar</span>'} &nbsp; Email: ${S.notify && S.notify.email ? '<span class="pill good">ligado ✓</span>' : '<span class="pill">por ligar</span>'}</div>
+      <p class="muted" style="margin:0">Para receber o aviso no telemóvel mesmo com o painel fechado, ligue o Telegram ou o email no Cloudflare (ver guia).</p>
+      <div class="row"><button class="btn ghost" data-act="beep-test" type="button">Testar o som</button>${S.notify && (S.notify.telegram || S.notify.email) ? `<button class="btn" data-act="notify-test" type="button">Enviar aviso de teste</button>` : ""}</div></div>
+    <div class="card stack"><h3>Cópia de segurança</h3><p class="muted" style="margin:0">Descarrega todos os dados (produtos, stock, banners, encomendas, devoluções, despesas, avaliações) num ficheiro. Guarde-o de vez em quando.</p><div><button class="btn" data-act="backup" type="button">Descarregar cópia (JSON)</button></div></div>
     <div class="card stack"><h3>Descontos</h3><p class="muted" style="margin:0">Tira o desconto de todos os produtos de uma vez. Útil quando acaba a campanha.</p><div><button class="btn danger" data-act="clear-promos" type="button">Tirar todos os descontos</button></div></div>
     <div class="card stack"><h3>Sessão</h3><p class="muted" style="margin:0">A sessão termina sozinha ao fim de 12 horas. A palavra-passe muda-se no Cloudflare (ver guia).</p><div><button class="btn ghost" id="logout2" type="button">Sair</button></div></div></div>`;
   $("logout2").onclick = () => logout();
@@ -810,7 +883,7 @@ function openProduct(p) {
   $("pf-brands").innerHTML = [...new Set(S.products.map(x => x.brand).filter(Boolean))].sort().map(b => `<option value="${esc(b)}">`).join("");
   const set = (id, v) => { $(id).value = v; };
   set("pf-name", p ? p.name : ""); set("pf-cat", p ? p.category : (UI.cat || CATS[0])); set("pf-type", p ? p.type : ""); set("pf-brand", p ? p.brand : "");
-  set("pf-icon", p ? p.icon : "bag"); set("pf-price", p ? p.price : ""); set("pf-cost", p ? p.cost : 0); set("pf-promo", p ? p.promo : 0);
+  set("pf-icon", p ? p.icon : "bag"); set("pf-price", p ? p.price : ""); set("pf-cost", p ? p.cost : 0); set("pf-promo", p ? p.promo : 0); set("pf-stock", p && p.stock != null ? p.stock : "");
   $("pf-active").checked = p ? !!p.active : true;
   $("pf-opts").innerHTML = (p ? p.options : []).map(o => optRow(o[0], o[1])).join("");
   typeList(); pfCalc(); pfPhotoView(); $("pf-err").textContent = "";
@@ -821,7 +894,7 @@ async function saveProduct(e) {
   e.preventDefault();
   const opts = [...document.querySelectorAll("#pf-opts .optrow")].map(r => [r.querySelector("[data-o=l]").value.trim(), +r.querySelector("[data-o=p]").value]).filter(o => o[0]);
   const body = {name: $("pf-name").value, category: $("pf-cat").value, type: $("pf-type").value, brand: $("pf-brand").value, icon: $("pf-icon").value,
-    price: +$("pf-price").value, cost: +$("pf-cost").value || 0, promo: +$("pf-promo").value || 0, options: opts, photo: PF.photo, active: $("pf-active").checked ? 1 : 0};
+    price: +$("pf-price").value, cost: +$("pf-cost").value || 0, promo: +$("pf-promo").value || 0, options: opts, photo: PF.photo, active: $("pf-active").checked ? 1 : 0, stock: $("pf-stock").value.trim() === "" ? null : +$("pf-stock").value};
   $("pf-save").disabled = true;
   try { await api(PF.id ? "PUT" : "POST", "/api/admin/products" + (PF.id ? "/" + PF.id : ""), body); $("dlg-product").close(); toast("Produto guardado ✓"); await load(true); }
   catch (err) { $("pf-err").textContent = err.message; }
@@ -883,6 +956,7 @@ function sfSugg() {
 /* ---------- eventos ---------- */
 function logout(expired) {
   token = ""; try { sessionStorage.removeItem("movisom-token"); } catch (e) {}
+  clearInterval(PULSE.timer); PULSE.ready = false; newBar("");
   $("app").hidden = true; $("login").hidden = false; $("pw").value = "";
   $("login-err").textContent = expired ? "A sessão terminou. Entre de novo." : "";
 }
@@ -891,6 +965,7 @@ async function start() {
   S = {products: [], banners: [], orders: [], refunds: [], expenses: []};
   render();
   await load();
+  pulseStart();
 }
 $("login-form").addEventListener("submit", async e => {
   e.preventDefault(); $("login-err").textContent = "";
@@ -999,6 +1074,25 @@ document.addEventListener("click", async e => {
     case "setup-seed": case "setup-empty": { b.disabled = true; if (await act(() => api("POST", "/api/admin/setup", {seed: a === "setup-seed"}), "Base de dados preparada ✓")) { tab = "resumo"; load(); } else b.disabled = false; break; }
     case "more": UI.limit += 60; productList(); break;
     case "new-product": openProduct(null); break;
+    case "stock": { const p = S.products.find(x => x.id === +id); if (!p) break;
+      const v = prompt(`Unidades em stock de «${p.name}»\n(deixe vazio para não controlar o stock deste produto)`, p.stock == null ? "" : p.stock);
+      if (v === null) break;
+      const t = v.trim();
+      if (t !== "" && !/^\d{1,7}$/.test(t)) { toast("Escreva um número inteiro (ex.: 5)", true); break; }
+      if (await act(() => api("PUT", "/api/admin/products/" + id + "/stock", {stock: t === "" ? null : +t}), "Stock actualizado ✓")) await load(true);
+      break; }
+    case "see-low": UI.only = "low"; UI.q = ""; UI.cat = ""; UI.limit = 60; tab = "produtos"; render(); window.scrollTo(0, 0); break;
+    case "see-new": newBar(""); UI.ostatus = "pendente"; UI.oq = ""; tab = "encomendas"; await load(true); render(); window.scrollTo(0, 0); break;
+    case "hide-new": newBar(""); break;
+    case "beep-test": beep(); toast("Se não ouviu, aumente o volume do telemóvel."); break;
+    case "notify-test": { const r = await act(() => api("POST", "/api/admin/notify-test", {})); if (r) toast([r.telegram === true ? "Telegram ✓" : r.telegram === false ? "Telegram falhou" : "", r.email === true ? "Email ✓" : r.email === false ? "Email falhou" : ""].filter(Boolean).join(" · "), r.telegram === false || r.email === false); break; }
+    case "rv-hide": { const r = (S.reviews || []).find(x => x.id === +id); if (r && await act(() => api("PATCH", "/api/admin/reviews/" + id, {hidden: !r.hidden}), r.hidden ? "Avaliação visível na loja ✓" : "Avaliação escondida ✓")) await load(true); break; }
+    case "rv-reply": { const r = (S.reviews || []).find(x => x.id === +id); if (!r) break;
+      const v = prompt("Resposta da loja (fica visível para todos; deixe vazio para tirar a resposta):", r.reply || "");
+      if (v === null) break;
+      if (await act(() => api("PATCH", "/api/admin/reviews/" + id, {reply: v.trim()}), "Resposta guardada ✓")) await load(true);
+      break; }
+    case "rv-del": if (await ask("Apagar avaliação", "Apagar esta avaliação? Isto não se pode desfazer.", "Apagar")) { if (await act(() => api("DELETE", "/api/admin/reviews/" + id), "Avaliação apagada")) await load(true); } break;
     case "edit-product": openProduct(S.products.find(p => p.id === +id)); break;
     case "del-product": { const p = S.products.find(x => x.id === +id); if (await ask("Apagar produto", `Apagar "${p.name}" da loja? Para só esconder, use Editar e desligue "Visível na loja".`, "Apagar")) { if (await act(() => api("DELETE", "/api/admin/products/" + id), "Produto apagado")) { SEL.delete(+id); load(true); } } break; }
     case "add-opt": break;

@@ -295,6 +295,11 @@ footer{padding-bottom:96px}
 .form-error:empty{display:none}
 #review-modal{margin:8px auto auto;max-height:calc(var(--vvh,100dvh) - 16px)}
 .review-cta{margin-top:14px}
+.stock{font-size:12.5px;font-weight:700;margin:6px 0 10px}
+.stock.ok{color:#15803d}.stock.low{color:#b45309}.stock.out{color:#b42318}
+.add-button:disabled,.primary:disabled{background:#94a3b8!important;box-shadow:none!important;cursor:not-allowed;transform:none!important}
+.verified{display:inline-block;font-size:11.5px;font-weight:700;color:#15803d;background:#dcfce7;border-radius:99px;padding:1px 8px;white-space:nowrap}
+.review .reply{margin-top:8px;padding:8px 10px;border-left:3px solid var(--accent-dark);background:var(--bg);border-radius:0 10px 10px 0;font-size:13.5px}
 .size-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
 .size-chip{display:grid;gap:2px;text-align:center;min-width:86px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:8px 10px;font-size:12px;color:var(--muted)}
 .size-chip b{font-size:16px;color:var(--text)}
@@ -1282,6 +1287,8 @@ if (SERVER) {
     const q = {id: p.id, name: clean(p.name), category: clean(p.category), type: clean(p.type), brand: clean(p.brand), icon: p.icon || "bag", photo: p.photo || null, promo: p.promo || 0};
     q.price = disc(p.price, q.promo);
     if (Array.isArray(p.options) && p.options.length) q.options = p.options.map(o => [clean(o[0]), disc(o[1], q.promo)]);
+    if (Number.isInteger(p.stock)) q.stock = p.stock;          // só vem quando a loja controla o stock deste produto
+    if (Array.isArray(p.rating)) q.rating = p.rating;          // [média, número de avaliações]
     return q;
   }));
 }
@@ -1486,11 +1493,21 @@ function renderProducts() {
         ${promoHtml(p, undefined, false)}
         <div class="price">${variesPrice(p) ? '<span class="from">a partir de </span>' : ""}${money(p.price)}</div>
         <div class="tax">${SERVER ? "" : "Preço de exemplo · "}IVA incluído</div>
-        <button class="add-button" data-add="${p.id}">${icon("cart")}Adicionar</button>
+        ${stockHtml(p, true)}
+        <button class="add-button" data-add="${p.id}"${soldOut(p) ? " disabled" : ""}>${soldOut(p) ? "Esgotado" : icon("cart") + "Adicionar"}</button>
       </div>
     </article>`).join("")
     : `<div class="empty">Nenhum produto encontrado.<br><button class="clear" data-clear>Ver todos os produtos</button></div>`;
 }
+
+/* ---- stock (só para produtos em que a loja o controla) ---- */
+const inCart = id => Object.entries(cart).reduce((t, [k, q]) => t + (Number(k.split("|")[0]) === id ? q : 0), 0);
+const leftFor = p => p.stock == null ? Infinity : Math.max(0, p.stock - inCart(p.id));
+const soldOut = p => p.stock === 0;
+const stockHtml = (p, brief) => p.stock == null ? "" : p.stock === 0 ? '<div class="stock out">Esgotado</div>'
+  : p.stock <= 3 ? `<div class="stock low">${p.stock === 1 ? "Última unidade" : "Últimas " + p.stock + " unidades"}</div>`
+  : brief ? "" : '<div class="stock ok">✓ Em stock</div>';
+const noMore = p => toast(soldOut(p) ? "Este produto está esgotado" : "Não há mais unidades em stock");
 
 function renderCart() {
   const lines = cartLines();
@@ -1564,9 +1581,11 @@ document.addEventListener("click", e => {
     renderBrands(); renderCategories(); renderProducts();
   }
   if ("more" in d) { shown += PAGE; renderProducts(); }
-  if (d.view) { draft = {stars: 0, name: "", text: "", rec: false, error: ""}; detailId = Number(d.view); detailQty = 1; detailColor = firstColor(products.find(x => x.id === detailId)); renderDetail(); if (!$("product-modal").open) $("product-modal").showModal(); $("product-modal").scrollTop = 0; }
-  if (d.detailStep) { detailQty = Math.max(1, detailQty + Number(d.detailStep)); renderDetail(); }
+  if (d.view) { draft = {stars: 0, name: "", text: "", rec: false, error: ""}; detailId = Number(d.view); delete srvReviews[detailId]; detailQty = 1; detailColor = firstColor(products.find(x => x.id === detailId)); renderDetail(); if (!$("product-modal").open) $("product-modal").showModal(); $("product-modal").scrollTop = 0; }
+  if (d.detailStep) { detailQty = Math.max(1, Math.min(detailQty + Number(d.detailStep), Math.max(1, leftFor(products.find(x => x.id === detailId))))); renderDetail(); }
   if ("detailAdd" in d) {
+    const dp = products.find(x => x.id === detailId);
+    if (detailQty > leftFor(dp)) { noMore(dp); return; }
     const key = detailColor ? detailId + "|" + detailColor : String(detailId);
     cart[key] = (cart[key] || 0) + detailQty;
     renderCart();
@@ -1591,6 +1610,8 @@ document.addEventListener("click", e => {
       detailId = prod.id; detailQty = 1; detailColor = firstColor(prod); renderDetail();
       if (!$("product-modal").open) $("product-modal").showModal();
       $("product-modal").scrollTop = 0;
+    } else if (leftFor(prod) < 1) {
+      noMore(prod);
     } else {
       cart[d.add] = (cart[d.add] || 0) + 1;
       renderCart();
@@ -1600,10 +1621,16 @@ document.addEventListener("click", e => {
   if (d.star) { draft.stars = Number(d.star); $("r-error").textContent = ""; paintStars(); }
   if ("openReview" in d) openReview();
   if (d.delreview) { reviews[detailId].splice(Number(d.delreview), 1); saveReviews(); renderDetail(); renderProducts(); }
+  if (d.delmine && confirm("Apagar a sua avaliação?")) {
+    const pid = detailId;
+    accApi("DELETE", "/api/reviews/" + d.delmine).then(() => { toast("Avaliação apagada"); return loadReviews(pid); }, err => toast(err.message));
+  }
   if (d.pick !== undefined) {
     const k = picksOf(detailColor); k[Number(d.pick)] = d.val; detailColor = k.join("|"); renderDetail();
   }
   if (d.qty) {
+    const qp = products.find(x => x.id === Number(d.qty.split("|")[0]));
+    if (Number(d.step) > 0 && qp && leftFor(qp) < 1) { noMore(qp); return; }
     cart[d.qty] += Number(d.step);
     if (cart[d.qty] < 1) delete cart[d.qty];
     renderCart();
@@ -1744,7 +1771,41 @@ let draft = {stars: 0, name: "", text: "", rec: false, error: ""};
 const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const starText = n => "★".repeat(n) + "☆".repeat(5 - n);
 const stars = (n, label) => `<span class="stars" role="img" aria-label="${label || n + " de 5 estrelas"}">${starText(Math.round(n))}</span>`;
+/* com a loja ligada ao servidor, as avaliações ficam na base de dados e são visíveis a todos os clientes */
+let srvReviews = {};   // id do produto -> lista | "loading" | "error"
+async function loadReviews(id) {
+  try {
+    const list = (await accApi("GET", "/api/reviews?product=" + id)).reviews || [];
+    srvReviews[id] = list;
+    const p = products.find(x => x.id === id);
+    if (p) { if (list.length) p.rating = [list.reduce((t, r) => t + r.stars, 0) / list.length, list.length]; else delete p.rating; }
+  } catch (e) { srvReviews[id] = "error"; }
+  renderProducts();
+  if (detailId === id && $("product-modal").open) renderDetail();
+}
+function serverReviewsHtml(p) {
+  const st = srvReviews[p.id], list = Array.isArray(st) ? st : [];
+  const mine = list.find(r => r.mine);
+  const avg = list.length ? list.reduce((t, r) => t + r.stars, 0) / list.length : 0;
+  return `
+    <h3 id="avaliacoes">Avaliações dos clientes</h3>
+    ${st === "loading" || st === undefined ? `<p class="muted">A carregar as avaliações…</p>`
+      : st === "error" ? `<p class="muted">Não foi possível carregar as avaliações. Tente de novo mais tarde.</p>`
+      : list.length ? `<p class="rating-sum">${stars(avg)} <b>${avgText(avg)}</b> de 5 · ${list.length} ${list.length === 1 ? "avaliação" : "avaliações"}</p>`
+      : `<p class="muted">Ainda sem avaliações. Seja o primeiro a avaliar.</p>`}
+    ${list.map(r => `<div class="review">
+        <div>${stars(r.stars)} <b>${esc(r.name || "Cliente")}</b> ${r.verified ? '<span class="verified">✓ Compra verificada</span>' : ""} <span class="muted">· ${fmtDate(r.date)}</span></div>
+        ${r.text ? `<p>${esc(r.text).replace(/\n/g, "<br>")}</p>` : ""}
+        ${r.rec ? `<p class="rec">👍 Recomenda a um amigo</p>` : ""}
+        ${r.reply ? `<p class="reply"><b>Resposta da Movisom:</b> ${esc(r.reply).replace(/\n/g, "<br>")}</p>` : ""}
+        ${r.mine ? `<div class="review-actions"><button data-open-review>Alterar</button><button data-delmine="${r.id}">Apagar</button></div>` : ""}
+      </div>`).join("")}
+    ${customer ? `<button class="primary review-cta" data-open-review>${mine ? "Alterar a minha avaliação" : "Escrever avaliação"}</button>`
+      : `<button class="primary review-cta" data-acc-open>Entrar para avaliar</button>
+         <p class="muted" style="font-size:12px;margin-top:8px">Para avaliar, entre na sua conta ou crie uma (é grátis). As avaliações ficam visíveis para todos os clientes.</p>`}`;
+}
 function ratingOf(id) {
+  if (SERVER) { const p = products.find(x => x.id === id); return p && p.rating ? {avg: p.rating[0], n: p.rating[1]} : null; }
   const list = reviews[id] || [];
   if (!list.length) return null;
   return {avg: list.reduce((t, r) => t + r.stars, 0) / list.length, n: list.length};
@@ -1755,6 +1816,8 @@ function reviewsHtml(p) {
   const list = reviews[p.id] || [];
   const rt = ratingOf(p.id);
   const shareText = `Vi este produto na Movisom Angola: ${p.name}${detailColor ? " (" + describeSel(p, detailColor) + ")" : ""}, ${money(priceFor(p, detailColor))}. ${location.href.split("#")[0]}`;
+  if (SERVER) return serverReviewsHtml(p) + `
+    <a class="secondary" style="margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText)}">Partilhar com um amigo no WhatsApp</a>`;
   return `
     <h3 id="avaliacoes">Avaliações</h3>
     ${rt ? `<p class="rating-sum">${stars(rt.avg)} <b>${avgText(rt.avg)}</b> de 5 · ${rt.n} ${rt.n === 1 ? "avaliação" : "avaliações"}</p>`
@@ -1783,7 +1846,14 @@ function paintStars() {
 function openReview() {
   const p = products.find(x => x.id === detailId);
   draft = {stars: 0, name: "", text: "", rec: false, error: ""};
-  $("review-form").reset(); $("r-error").textContent = ""; paintStars();
+  $("review-form").reset(); $("r-error").textContent = "";
+  if (SERVER) { // o nome vem da conta; quem já avaliou altera a sua avaliação
+    const mine = (Array.isArray(srvReviews[p.id]) ? srvReviews[p.id] : []).find(r => r.mine);
+    $("r-name").closest("label").style.display = "none";
+    $("review-form").querySelector("button[type=submit]").textContent = "Publicar avaliação";
+    if (mine) { draft.stars = mine.stars; $("r-text").value = mine.text; $("r-rec").checked = mine.rec; }
+  }
+  paintStars();
   $("review-title").textContent = "Avaliar: " + p.name;
   $("review-modal").showModal();
   $("r-text").focus();   // inside the tap, so the phone keyboard opens
@@ -1792,6 +1862,15 @@ document.addEventListener("submit", e => {
   if (e.target.id !== "review-form") return;
   e.preventDefault();
   if (!draft.stars) { $("r-error").textContent = "Escolha de 1 a 5 estrelas."; return; }
+  if (SERVER) {
+    const btn = e.target.querySelector("button[type=submit]"), pid = detailId;
+    btn.disabled = true;
+    accApi("POST", "/api/reviews", {product: pid, stars: draft.stars, text: $("r-text").value.trim(), rec: $("r-rec").checked})
+      .then(() => { $("review-modal").close(); toast("Avaliação publicada ✓"); return loadReviews(pid); })
+      .catch(err => { $("r-error").textContent = err.status === 401 ? "A sessão terminou. Entre de novo na sua conta." : err.message; })
+      .finally(() => { btn.disabled = false; });
+    return;
+  }
   (reviews[detailId] = reviews[detailId] || []).unshift({
     stars: draft.stars, name: $("r-name").value.trim(), text: $("r-text").value.trim(), rec: $("r-rec").checked,
     date: new Date().toLocaleDateString("pt-PT")});
@@ -1811,6 +1890,7 @@ if (window.visualViewport) {
 
 function renderDetail() {
   const p = products.find(x => x.id === detailId);
+  if (SERVER && srvReviews[p.id] === undefined) { srvReviews[p.id] = "loading"; loadReviews(p.id); }
   const info = describe(p);
   const ask = `Olá Movisom, tenho interesse em: ${p.name}. Está disponível?`;
   const related = products.filter(x => x.type === p.type && x.id !== p.id).slice(0, 3);
@@ -1829,13 +1909,14 @@ function renderDetail() {
         ${promoHtml(p, detailColor)}
         <div class="price">${money(priceFor(p, detailColor))}</div>
         <div class="tax">${SERVER ? "" : "Preço de exemplo · "}IVA incluído</div>
+        ${stockHtml(p)}
         ${optionsHtml(p)}
         <div class="qty" style="margin:14px 0">
           <button data-detail-step="-1" aria-label="Menos">−</button><b>${detailQty}</b><button data-detail-step="1" aria-label="Mais">+</button>
           <span class="muted" style="margin-left:auto">${money(priceFor(p, detailColor) * detailQty)}</span>
         </div>
         <div class="stack" style="margin-top:0">
-          <button class="primary full" data-detail-add>Adicionar ao carrinho</button>
+          <button class="primary full" data-detail-add${soldOut(p) ? " disabled" : ""}>${soldOut(p) ? "Esgotado" : "Adicionar ao carrinho"}</button>
           <button class="secondary" data-wish="${p.id}" aria-pressed="${inWish(p.id)}">${inWish(p.id) ? "♥ Na lista de desejos" : "♡ Guardar na lista de desejos"}</button>
           <a class="secondary" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(ask)}">Perguntar no WhatsApp</a>
         </div>
@@ -1944,6 +2025,15 @@ async function sendOrder() {
   };
   try {
     const r = await fetch("/api/orders", {method: "POST", headers: {"content-type": "application/json", ...authHeaders()}, body: JSON.stringify(body)});
+ 
+    if (r.status === 422) { // stock ou preço mudou: o cliente volta ao passo 1 e vê porquê
+      let j = {}; try { j = await r.json(); } catch (e) {}
+      let oe = $("order-err");
+      if (!oe) { oe = document.createElement("p"); oe.id = "order-err"; oe.className = "form-error"; oe.setAttribute("role", "alert"); $("order-form").prepend(oe); }
+      oe.textContent = (j.error || "Não foi possível registar a encomenda.") + " Feche esta janela para alterar o carrinho.";
+      showReview(false); oe.scrollIntoView({block: "center"});
+      return;
+    }
     if (!r.ok) throw new Error(String(r.status));
     box.textContent = "✓ A sua encomenda " + orderRef + " ficou registada na loja. Falta enviar o comprovativo de pagamento. " +
       (customer ? "Pode acompanhá-la em «Minha conta»." : "Para a acompanhar, use «Seguir encomenda» no menu com esta referência e o seu telefone.");
@@ -1952,6 +2042,7 @@ async function sendOrder() {
 }
 $("order-form").addEventListener("submit", e => {
   e.preventDefault();
+  if ($("order-err")) $("order-err").textContent = "";
   fillPayment();
   showReview(true);
   sendOrder();
@@ -2093,6 +2184,7 @@ function setSession(res) {
   token = res.token || token; customer = res.customer;
   try { localStorage.setItem("movisom-token", token); } catch (e) {}
   renderAccount(); prefillOrder();
+  if ($("product-modal").open) { delete srvReviews[detailId]; renderDetail(); } // «Entrar para avaliar» passa a «Escrever avaliação»
 }
 function endSession() {
   token = ""; customer = null;
@@ -2287,7 +2379,8 @@ setInterval(updateStatus, 60000);
           ${promoHtml(p,undefined,false)}
           <div class="price">${variesPrice(p)?'<span class="from">a partir de </span>':""}${money(p.price)}</div>
           <div class="tax">${SERVER ? "" : "Preço de exemplo · "}IVA incluído</div>
-          <button class="add-button" data-add="${p.id}">${icon("cart")}Adicionar</button>
+          ${stockHtml(p, true)}
+          <button class="add-button" data-add="${p.id}"${soldOut(p) ? " disabled" : ""}>${soldOut(p) ? "Esgotado" : icon("cart") + "Adicionar"}</button>
         </div>
       </article>`).join("");
     dotsEl.innerHTML=list().map((_,k)=>`<button type="button" aria-label="Produto ${k+1}"></button>`).join("");
