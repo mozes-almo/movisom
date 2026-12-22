@@ -263,6 +263,28 @@ dialog .foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;posit
   <div class="foot"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" type="submit">Registar venda</button></div>
 </form></dialog>
 
+<dialog id="dlg-track"><form id="track-form-a" method="dialog">
+  <div class="dh"><h3>Rastreio da encomenda</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
+  <div id="tk-info" class="muted"></div>
+  <label class="f">Link de rastreio (track and trace)<input id="tk-url" maxlength="400" inputmode="url" autocapitalize="none" placeholder="https://… (da transportadora)"></label>
+  <label class="f">Nota para o cliente (opcional)<input id="tk-note" maxlength="300" placeholder="Ex.: Enviado com a transportadora X. Chega em 2 dias."></label>
+  <div class="note info" style="margin:0">O cliente vê o link e a nota em «Minha conta» e em «Seguir encomenda». Deixe o link vazio para o retirar.</div>
+  <label class="f">Link para o cliente acompanhar na sua loja<input id="tk-share" readonly></label>
+  <div class="row"><button type="button" class="btn sm ghost" data-act="tk-copy">Copiar link</button><button type="button" class="btn sm ghost" data-act="tk-wa" id="tk-wa">Enviar por WhatsApp</button></div>
+  <div class="err" id="tk-err" role="alert"></div>
+  <div class="foot"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" type="submit">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dlg-cpw"><form id="cpw-form" method="dialog">
+  <div class="dh"><h3>Nova palavra-passe do cliente</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
+  <div id="cp-info" class="muted"></div>
+  <label class="f">Palavra-passe temporária (mínimo 8 caracteres)<input id="cp-pw" maxlength="100" autocomplete="off" autocapitalize="none"></label>
+  <div class="row"><button type="button" class="btn sm ghost" data-act="cp-gen">Gerar uma</button></div>
+  <div class="note info" style="margin:0">Diga esta palavra-passe ao cliente. Ele pode mudá-la em «Minha conta». As sessões abertas dele terminam. Depois de guardar, não a consegue ver outra vez.</div>
+  <div class="err" id="cp-err" role="alert"></div>
+  <div class="foot"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" type="submit">Guardar</button></div>
+</form></dialog>
+
 <div id="toast" hidden></div>
 
 <script>
@@ -345,7 +367,7 @@ async function act(fn, okMsg) { try { const r = await fn(); if (okMsg) toast(okM
 let S = {products: [], banners: [], orders: [], refunds: [], expenses: []};
 let tab = "resumo";
 const P = {key: "mes", from: "", to: ""};
-const UI = {q: "", cat: "", only: "", limit: 60, ostatus: "pendente", oq: ""};
+const UI = {q: "", cat: "", only: "", limit: 60, ostatus: "pendente", oq: "", cq: ""};
 const SEL = new Set();
 
 function range() {
@@ -367,14 +389,14 @@ function periodBar() {
     ${P.key === "custom" ? `<input type="date" id="p-from" value="${esc(P.from || f)}" aria-label="De"><input type="date" id="p-to" value="${esc(P.to || t)}" aria-label="Até">` : ""}</div>`;
 }
 
-const TABS = [["resumo","Resumo"],["encomendas","Encomendas"],["produtos","Produtos"],["banners","Banners"],["despesas","Despesas"],["lucro","Lucro e perdas"],["definicoes","Definições"]];
+const TABS = [["resumo","Resumo"],["encomendas","Encomendas"],["clientes","Clientes"],["produtos","Produtos"],["banners","Banners"],["despesas","Despesas"],["lucro","Lucro e perdas"],["definicoes","Definições"]];
 function renderTabs() {
   const pend = S.orders.filter(o => o.status === "pendente").length;
   $("tabs").innerHTML = TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${l}${k === "encomendas" && pend ? `<span class="tabbadge" title="Por confirmar">${pend}</span>` : ""}</button>`).join("");
 }
 function render() {
   renderTabs();
-  ({resumo: viewResumo, encomendas: viewOrders, produtos: viewProducts, banners: viewBanners, despesas: viewExpenses, lucro: viewPL, definicoes: viewSettings})[tab]();
+  ({resumo: viewResumo, encomendas: viewOrders, clientes: viewCustomers, produtos: viewProducts, banners: viewBanners, despesas: viewExpenses, lucro: viewPL, definicoes: viewSettings})[tab]();
 }
 async function load(quiet) {
   try { S = await api("GET", "/api/admin/data"); render(); }
@@ -442,9 +464,12 @@ function orderHtml(o) {
     ${o.address ? `<small>Morada: ${esc(o.address)}</small>` : ""}
     <ul>${o.items.map(i => `<li>${i.qty} × ${esc(i.name)}${i.opt ? ` <small>(${esc(i.opt)})</small>` : ""} — ${money(i.price * i.qty)}</li>`).join("")}</ul>
     ${o.notes ? `<small>Observações: ${esc(o.notes)}</small>` : ""}
+    ${o.email ? `<small>Conta do cliente: ${esc(o.email)}</small>` : ""}
+    ${o.track_url || o.track_note ? `<div class="refs"><b>Rastreio</b>${o.track_url ? `<div><a href="${esc(o.track_url)}" target="_blank" rel="noopener noreferrer">${esc(o.track_url.length > 60 ? o.track_url.slice(0, 57) + "…" : o.track_url)}</a></div>` : ""}${o.track_note ? `<div>${esc(o.track_note)}</div>` : ""}</div>` : ""}
     ${refs.length ? `<div class="refs"><b>Devolvido: ${money(refunded)}</b>${refs.map(r => `<div>${esc(niceStamp(r.created_at))}: ${money(r.amount)}${r.reason ? " · " + esc(r.reason) : ""}${r.cost_back ? " · produtos voltaram ao stock" : ""}</div>`).join("")}</div>` : ""}
     <div class="acts" style="justify-content:flex-start">
       ${o.status === "pendente" ? `<button class="btn sm" data-act="status" data-id="${esc(o.id)}" data-v="pago">Marcar como paga</button>` : ""}
+      ${o.status !== "cancelado" ? `<button class="btn sm ghost" data-act="track" data-id="${esc(o.id)}">${o.track_url || o.track_note ? "Editar rastreio" : "Rastreio"}</button>` : ""}
       ${o.status === "pago" ? `<button class="btn sm ghost" data-act="status" data-id="${esc(o.id)}" data-v="entregue">Marcar como entregue</button>` : ""}
       ${can && refunded < o.total ? `<button class="btn sm danger" data-act="refund" data-id="${esc(o.id)}">Devolver dinheiro</button>` : ""}
       ${(o.status === "pendente" || o.status === "pago") && !refs.length ? `<button class="btn sm danger" data-act="status" data-id="${esc(o.id)}" data-v="cancelado">Cancelar</button>` : ""}
@@ -454,7 +479,7 @@ function orderHtml(o) {
 }
 function orderList() {
   const q = UI.oq.toLowerCase();
-  const l = S.orders.filter(o => (UI.ostatus === "todas" || o.status === UI.ostatus) && (!q || (o.id + " " + o.name + " " + o.phone).toLowerCase().includes(q)));
+  const l = S.orders.filter(o => (UI.ostatus === "todas" || o.status === UI.ostatus) && (!q || (o.id + " " + o.name + " " + o.phone + " " + (o.email || "")).toLowerCase().includes(q)));
   $("olist").innerHTML = l.length ? l.map(orderHtml).join("") : `<div class="card muted">Nenhuma encomenda aqui.</div>`;
 }
 function viewOrders() {
@@ -462,9 +487,55 @@ function viewOrders() {
   $("view").innerHTML = `<div class="pagehead"><h2>Encomendas</h2><button class="btn" data-act="new-sale" type="button">+ Venda na loja</button></div>
     <div class="note info">As encomendas feitas no site aparecem aqui como <b>Por confirmar</b>. Quando vir o comprovativo de pagamento, marque como <b>paga</b>: só então contam para as vendas e o lucro.</div>
     <div class="row" style="margin-bottom:12px"><select id="o-status" class="grow" aria-label="Estado">${[["pendente", "Por confirmar"], ["pago", "Pagas"], ["entregue", "Entregues"], ["cancelado", "Canceladas"], ["todas", "Todas"]].map(([k, l]) => `<option value="${k}" ${UI.ostatus === k ? "selected" : ""}>${l}${k !== "todas" ? " (" + count(k) + ")" : ""}</option>`).join("")}</select>
-    <input id="o-q" class="grow" placeholder="Procurar referência, nome, telefone" value="${esc(UI.oq)}"></div>
+    <input id="o-q" class="grow" placeholder="Procurar referência, nome, telefone, email" value="${esc(UI.oq)}"></div>
     <div class="list" id="olist"></div>`;
   orderList();
+}
+
+/* ---------- Clientes ---------- */
+function customerHtml(c) {
+  return `<article class="order">
+    <div class="head"><div><b>${esc(c.name || "(sem nome)")}</b> <span class="pill ${c.orders ? "blue" : ""}">${c.orders} ${c.orders === 1 ? "encomenda" : "encomendas"}</span></div></div>
+    <small>${esc(c.email)}${c.phone ? " · " + esc(c.phone) : ""}</small>
+    <small>Conta criada ${esc(niceStamp(c.created_at))}${c.last_login ? " · última entrada " + esc(niceStamp(c.last_login)) : ""}</small>
+    <div class="acts" style="justify-content:flex-start">
+      <button class="btn sm ghost" data-act="cust-pw" data-id="${c.id}">Nova palavra-passe</button>
+      ${c.orders ? `<button class="btn sm ghost" data-act="cust-orders" data-id="${c.id}" data-q="${esc(c.email)}">Ver encomendas</button>` : ""}
+      <button class="btn sm danger" data-act="cust-del" data-id="${c.id}">Apagar conta</button>
+    </div></article>`;
+}
+function customerList() {
+  const q = UI.cq.toLowerCase(), all = S.customers || [];
+  const l = all.filter(c => !q || (c.name + " " + c.email + " " + c.phone).toLowerCase().includes(q));
+  $("clist").innerHTML = l.length ? l.map(customerHtml).join("") : `<div class="card muted">${all.length ? "Nenhum cliente encontrado." : "Ainda não há clientes com conta. Aparecem aqui quando alguém criar uma conta na loja."}</div>`;
+  $("ccount").textContent = l.length + " de " + all.length + " clientes";
+}
+function viewCustomers() {
+  $("view").innerHTML = `<div class="pagehead"><h2>Clientes</h2></div>
+    <div class="note info">Aqui estão os clientes que criaram uma conta na loja. A palavra-passe de cada cliente é secreta: nem você a consegue ver. Se um cliente a esquecer, toque em <b>Nova palavra-passe</b>, diga-lhe a nova e ele pode mudá-la em «Minha conta».</div>
+    <div class="row" style="margin-bottom:10px"><input id="c-q" class="grow" placeholder="Procurar nome, email, telefone" value="${esc(UI.cq)}"></div>
+    <small id="ccount" class="muted"></small>
+    <div class="list" id="clist" style="margin-top:8px"></div>`;
+  customerList();
+}
+
+/* ---------- rastreio ---------- */
+let TK = null;
+const shopBase = () => (SHOP_URL && SHOP_URL !== "/" ? SHOP_URL : location.origin + "/").replace(/\/?$/, "/");
+const trackLink = id => shopBase() + "?rastreio=" + encodeURIComponent(id);
+function waNumber(phone) { const d = String(phone || "").replace(/\D/g, ""); if (d.length < 9) return ""; return d.length === 9 ? "244" + d : d; }
+async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (x) {} a.remove(); return ok; } }
+function openTrack(id) {
+  const o = S.orders.find(x => x.id === id); if (!o) return; TK = o;
+  $("tk-info").textContent = `${o.id} · ${o.name || "sem nome"}${o.phone ? " · " + o.phone : ""}`;
+  $("tk-url").value = o.track_url || ""; $("tk-note").value = o.track_note || ""; $("tk-err").textContent = "";
+  $("tk-share").value = trackLink(o.id);
+  const wa = waNumber(o.phone); $("tk-wa").hidden = !wa;
+  $("dlg-track").showModal();
+}
+function tkMessage() {
+  const url = $("tk-url").value.trim(), note = $("tk-note").value.trim();
+  return `Olá${TK.name ? " " + TK.name : ""}! A sua encomenda ${TK.id} da Movisom Angola está a caminho.` + (note ? "\n" + note : "") + (url ? "\nSiga aqui a entrega: " + url : "") + "\nPara ver o estado na nossa loja (use este telefone): " + trackLink(TK.id);
 }
 
 /* ---------- Produtos ---------- */
@@ -699,7 +770,7 @@ function openBanner(b) {
 }
 
 /* ---------- devolução ---------- */
-let RF = null;
+let RF = null, CP = null;
 function openRefund(id) {
   const o = S.orders.find(x => x.id === id); if (!o) return;
   const refs = refundsOf(id), left = o.total - sum(refs, r => r.amount);
@@ -763,6 +834,7 @@ document.addEventListener("change", e => {
 document.addEventListener("input", e => {
   const t = e.target;
   if (t.id === "o-q") { UI.oq = t.value; orderList(); }
+  else if (t.id === "c-q") { UI.cq = t.value; customerList(); }
   else if (t.id === "p-q") { UI.q = t.value; UI.limit = 60; productList(); }
   else if (["pf-price", "pf-cost", "pf-promo"].includes(t.id) || (t.dataset && t.dataset.o)) pfCalc();
   else if (t.id && t.id.startsWith("bf-")) bfPaint();
@@ -815,6 +887,13 @@ document.addEventListener("click", async e => {
       if (await act(() => api("PATCH", "/api/admin/orders/" + id, {status: b.dataset.v}), `Encomenda ${label} ✓`)) load(true); break; }
     case "del-order": if (await ask("Apagar encomenda", `Apagar a encomenda ${id}? Isto não se pode desfazer.`, "Apagar")) { if (await act(() => api("DELETE", "/api/admin/orders/" + id), "Encomenda apagada")) load(true); } break;
     case "refund": openRefund(id); break;
+    case "track": openTrack(id); break;
+    case "tk-copy": toast(await copyText($("tk-share").value) ? "Link copiado ✓" : "Não foi possível copiar", false); break;
+    case "tk-wa": { const n = waNumber(TK.phone); if (n) window.open("https://wa.me/" + n + "?text=" + encodeURIComponent(tkMessage()), "_blank", "noopener"); break; }
+    case "cust-pw": { CP = (S.customers || []).find(x => x.id === +id); if (!CP) break; $("cp-info").textContent = `${CP.name || "(sem nome)"} · ${CP.email}`; $("cp-pw").value = ""; $("cp-err").textContent = ""; $("dlg-cpw").showModal(); break; }
+    case "cp-gen": { const ch = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"; $("cp-pw").value = Array.from(crypto.getRandomValues(new Uint8Array(10)), x => ch[x % ch.length]).join(""); break; }
+    case "cust-del": { const c = (S.customers || []).find(x => x.id === +id); if (c && await ask("Apagar conta", `Apagar a conta de ${c.email}? As encomendas ficam guardadas, mas o cliente deixa de poder entrar.`, "Apagar")) { if (await act(() => api("DELETE", "/api/admin/customers/" + id), "Conta apagada")) load(true); } break; }
+    case "cust-orders": UI.oq = b.dataset.q; UI.ostatus = "todas"; tab = "encomendas"; render(); window.scrollTo(0, 0); break;
     case "new-sale": SF = []; $("sf-search").value = ""; $("sf-name").value = ""; $("sf-phone").value = ""; $("sf-err").textContent = ""; sfSugg(); sfPaint(); $("dlg-sale").showModal(); break;
     case "exp-edit": editingExpense = +id; viewExpenses(); window.scrollTo(0, 0); break;
     case "exp-cancel": editingExpense = null; viewExpenses(); break;
@@ -838,6 +917,19 @@ $("banner-form").addEventListener("submit", async e => {
   const body = b.kind === "image" ? {title: "", text: "", btn: "", category: "Todos", c1: "#0b2136", c2: "#0369a1", art: "", image: b.image, active: b.active} : {title: b.title, text: b.text, btn: b.btn, category: b.category, c1: b.c1, c2: b.c2, art: b.art, image: null, active: b.active};
   try { await api(b.id ? "PUT" : "POST", "/api/admin/banners" + (b.id ? "/" + b.id : ""), body); $("dlg-banner").close(); toast("Banner guardado ✓"); load(true); }
   catch (err) { $("bf-err").textContent = err.message; }
+});
+$("track-form-a").addEventListener("submit", async e => {
+  e.preventDefault(); $("tk-err").textContent = "";
+  let url = $("tk-url").value.trim();
+  if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
+  try { await api("PATCH", "/api/admin/orders/" + TK.id, {track_url: url, track_note: $("tk-note").value.trim()}); $("dlg-track").close(); toast("Rastreio guardado ✓"); load(true); }
+  catch (err) { $("tk-err").textContent = err.message; }
+});
+$("cpw-form").addEventListener("submit", async e => {
+  e.preventDefault(); $("cp-err").textContent = "";
+  if ($("cp-pw").value.length < 8) { $("cp-err").textContent = "A palavra-passe tem de ter pelo menos 8 caracteres."; return; }
+  try { await api("POST", `/api/admin/customers/${CP.id}/password`, {password: $("cp-pw").value}); $("dlg-cpw").close(); toast("Nova palavra-passe guardada ✓"); }
+  catch (err) { $("cp-err").textContent = err.message; }
 });
 $("refund-form").addEventListener("submit", async e => {
   e.preventDefault(); $("rf-err").textContent = "";
