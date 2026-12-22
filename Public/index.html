@@ -487,6 +487,163 @@ a.info:hover b{color:var(--accent-dark)}
 .wish-item .wi-text{flex:1;min-width:0;text-align:left;border:0;background:none;padding:0}
 .wish-item .wi-text b{display:block;font-size:15px;overflow-wrap:anywhere}
 .wish-item .wi-text span{color:var(--muted);font-size:13px}
+/* ===== Polimento visual: mais moderno e limpo (só aparência) ===== */
+:root{
+  --radius:18px;
+  --shadow:0 18px 40px -18px rgba(8,40,70,.28),0 2px 6px rgba(8,40,70,.05);
+  --shadow-sm:0 1px 2px rgba(8,40,70,.05),0 6px 16px -8px rgba(8,40,70,.14);
+  --line:#e6ecf2;
+  --bg:#f6f9fc;
+}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
+h1,h2,h3{letter-spacing:-.025em;font-family:"Space Grotesk","Inter",system-ui,sans-serif}
+h2{font-weight:700}
+.product h3,.pd-title,.slide.txt h2{font-family:"Inter",system-ui,sans-serif}
+
+/* Cabeçalho mais leve */
+header{background:rgba(255,255,255,.82);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border-bottom:1px solid rgba(8,40,70,.07);box-shadow:0 1px 0 rgba(255,255,255,.7) inset}
+.search{background:#eef3f8;border:1.5px solid transparent;transition:background .2s,border-color .2s,box-shadow .2s}
+.search:hover{background:#e8eef5}
+.search:focus-within{background:#fff;border-color:var(--accent);box-shadow:0 0 0 4px rgba(18,181,234,.14)}
+.menu-button{border-radius:14px;transition:background .2s}
+.cart-button{box-shadow:0 8px 20px -10px rgba(5,11,20,.55);transition:transform .2s,box-shadow .2s}
+.cart-button:hover{transform:translateY(-1px);box-shadow:0 12px 24px -10px rgba(5,11,20,.6)}
+
+/* Botões: mais elegantes */
+.primary{box-shadow:0 10px 22px -10px rgba(18,181,234,.75);transition:transform .2s,box-shadow .2s,filter .2s;letter-spacing:.005em}
+.primary:hover{filter:none;transform:translateY(-1px);box-shadow:0 14px 26px -10px rgba(18,181,234,.85)}
+.primary:active{transform:translateY(0)}
+.ghost{transition:background .2s,transform .2s,box-shadow .2s}
+.hero .ghost{box-shadow:var(--shadow-sm)}
+.hero .ghost:hover{transform:translateY(-1px);background:#fff;box-shadow:0 10px 22px -12px rgba(8,40,70,.4)}
+.add-button{background:linear-gradient(180deg,#0b78b3,var(--accent-dark));box-shadow:0 8px 16px -10px rgba(3,105,161,.8);transition:transform .2s,box-shadow .2s,background .2s}
+.add-button:hover{background:linear-gradient(180deg,#0a6fa6,#06577f);transform:translateY(-1px);box-shadow:0 12px 20px -10px rgba(3,105,161,.9)}
+.add-button:active{transform:translateY(0)}
+
+/* Herói e slider */
+.hero{border-radius:30px;border:1px solid rgba(8,40,70,.06);box-shadow:0 30px 60px -36px rgba(8,40,70,.35)}
+.hero{background:linear-gradient(180deg,#e9f8ff 0%,#f4fbff 100%)}
+.hero h1{letter-spacing:-.035em;font-weight:700}
+.hero .eyebrow{background:rgba(255,255,255,.7);border-color:rgba(3,105,161,.22);letter-spacing:.14em;font-size:11px;padding:6px 14px}
+.hero p{font-size:17px;line-height:1.6}
+.status{font-weight:600}
+.slider{border-radius:0}
+
+/* Faixa de informação */
+.infostrip{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow-sm);border-radius:20px}
+.info+.info{border-left:1px solid var(--line)}
+.info b{font-size:15px;letter-spacing:-.01em}
+
+/* Títulos de secção com detalhe discreto */
+.section>h2,.section h2{position:relative}
+.section>h2::after{content:"";display:block;width:36px;height:3px;border-radius:3px;margin-top:10px;background:linear-gradient(90deg,var(--accent),var(--accent-dark))}
+.section-head h2::after,.faq h2::after{display:none}
+.paytitle{font-weight:700;letter-spacing:-.015em}
+
+/* Categorias e chips */
+.chips button{border-color:var(--line);box-shadow:var(--shadow-sm);transition:transform .2s,box-shadow .2s,background .2s,color .2s}
+.chips button:hover{transform:translateY(-1px);box-shadow:0 10px 18px -12px rgba(8,40,70,.4)}
+.chips button.active{box-shadow:0 10px 20px -12px rgba(5,11,20,.7)}
+
+/* Cartões de produto */
+.product{border-color:rgba(8,40,70,.07);box-shadow:var(--shadow-sm);transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s,border-color .3s}
+.product:hover{transform:translateY(-5px);box-shadow:var(--shadow);border-color:rgba(18,181,234,.35)}
+.product-image{background:radial-gradient(circle at 50% 35%,#fff 0%,#eef4f9 75%)}
+.product-info{padding:16px 18px 18px}
+.product-category{letter-spacing:.09em;font-size:10.5px;font-weight:600;color:#7a8794}
+.product h3{font-size:16px;font-weight:700;letter-spacing:-.015em;line-height:1.35}
+.price{font-size:21px;font-weight:800;letter-spacing:-.03em}
+.promo-pill{font-size:12.5px;font-weight:800;padding:6px 12px;letter-spacing:.02em;margin:-2px 0 10px;background:linear-gradient(180deg,#e3002b,#c40024);box-shadow:0 6px 14px -8px rgba(215,0,38,.8)}
+.old{font-size:13px}
+.old .off{border-radius:8px;background:linear-gradient(180deg,#f0224f,#d9143f);padding:2px 7px}
+
+/* Como encomendar e pagamento */
+.howto li{border-color:var(--line);box-shadow:var(--shadow-sm);border-radius:var(--radius);transition:transform .25s,box-shadow .25s;line-height:1.55}
+.howto li:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.howto li::before{background:linear-gradient(135deg,#d9f3fe,#bfe9fb);color:var(--accent-dark);box-shadow:inset 0 0 0 1px rgba(3,105,161,.12)}
+.howto li b{font-size:16px;letter-spacing:-.01em}
+.paylist li{border-color:var(--line);box-shadow:var(--shadow-sm);transition:transform .25s,box-shadow .25s}
+.paylist li:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+
+/* FAQ e contactos */
+.faq details{border-color:var(--line);box-shadow:var(--shadow-sm);transition:box-shadow .2s,border-color .2s}
+.faq details[open]{border-color:rgba(18,181,234,.4);box-shadow:var(--shadow)}
+.faq summary{padding:2px 0}
+.contact{border-color:var(--line);box-shadow:var(--shadow-sm)}
+.contact button{transition:background .2s,border-color .2s}
+.contact button:hover{background:var(--accent-soft);border-color:rgba(18,181,234,.4)}
+
+/* Rodapé */
+footer{background:linear-gradient(180deg,#07111d 0%,#040a12 100%)}
+.f-cols h4{letter-spacing:.02em}
+.f-cols a{transition:color .2s,transform .2s}
+.f-cols a:hover{transform:translateX(2px)}
+.badge{border-radius:12px;backdrop-filter:blur(4px)}
+
+/* Botão do WhatsApp */
+.float-wa{box-shadow:0 14px 28px -10px rgba(37,211,102,.65)}
+
+/* Diálogos (carrinho, produto, pagamento) */
+dialog{border-radius:24px}
+dialog::backdrop{background:rgba(5,11,20,.55);backdrop-filter:blur(3px)}
+
+
+/* ===== Conta de cliente ===== */
+.box input[type=email],.box input[type=password]{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:16px;color:var(--text);background:#fff}
+.box input:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(18,181,234,.14)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:#eef3f8;border-radius:99px;padding:4px;margin:14px 0 6px}
+.seg button{border:0;background:none;border-radius:99px;padding:10px 8px;font-weight:700;font-size:14px;color:var(--muted);transition:background .2s,color .2s,box-shadow .2s}
+.seg button.active{background:#fff;color:var(--text);box-shadow:var(--shadow-sm)}
+.acc-form{display:grid;gap:12px;margin-top:12px}
+.acc-form[hidden],#acc-server[hidden],#acc-out[hidden],#acc-in[hidden],#acc-orders[hidden],#acc-profile[hidden],.acc-local[hidden]{display:none}
+.acc-err{margin:0;color:#b4132f;background:#fdecef;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}
+.acc-err:empty{display:none}
+.acc-ok{margin:0;color:#0a6b3d;background:#e7f7ee;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}
+.acc-ok:empty{display:none}
+.acc-hint{font-size:12.5px;color:var(--muted);margin:0}
+.acc-check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.acc-check input{width:18px;height:18px}
+.acc-hello{margin:14px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.acc-hello b{font-size:18px;letter-spacing:-.02em}
+.acc-hello span{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.acc-foot{margin-top:16px;display:grid;gap:8px}
+.acc-box{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}
+.acc-box summary{cursor:pointer;font-weight:700}
+.ocard{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;background:#fff;box-shadow:var(--shadow-sm)}
+.ohead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ohead b{font-size:15px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.ohead small{display:block;color:var(--muted);font-size:12px;font-weight:500;margin-top:2px}
+.ostatus{flex:none;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800;background:#fff4db;color:#8a5a00}
+.ostatus.pago{background:#e0f2fe;color:#075985}
+.ostatus.entregue{background:#e7f7ee;color:#0a6b3d}
+.ostatus.cancelado{background:#fdecef;color:#b4132f}
+.otl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 4px;list-style:none;padding:0}
+.otl li{position:relative;text-align:center;font-size:11.5px;color:#8a97a3;font-weight:600;padding-top:20px}
+.otl li::before{content:"";position:absolute;top:2px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#d5dee7;z-index:1}
+.otl li::after{content:"";position:absolute;top:7px;left:-50%;width:100%;height:2px;background:#d5dee7}
+.otl li:first-child::after{display:none}
+.otl li.on{color:var(--text)}
+.otl li.on::before,.otl li.on::after{background:var(--accent)}
+.oitems{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.oitems li{display:flex;justify-content:space-between;gap:10px}
+.oitems li span:first-child{overflow-wrap:anywhere}
+.ototal{display:flex;justify-content:space-between;margin-top:10px;font-weight:800;font-size:15px}
+.otrack{margin-top:12px;display:grid;gap:8px}
+.otrack .primary{width:100%;text-decoration:none}
+.onote{margin:0;background:var(--accent-soft);color:#075985;border-radius:12px;padding:10px 12px;font-size:13px}
+.linkbtn{border:0;background:none;padding:0;color:var(--accent-dark);font-weight:700;text-decoration:underline;font-size:inherit}
+#order-acc{display:none}
+.menu-list button[hidden]{display:none}
+
+/* Movimento reduzido: respeitar a preferência do sistema */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+/* Telemóvel */
+@media(max-width:640px){
+  .hero{border-radius:24px}
+  .product{border-radius:16px}
+  .section>h2::after{margin-top:8px}
+}
+
 </style>
 </head>
 <body>
@@ -708,6 +865,7 @@ a.info:hover b{color:var(--accent-dark)}
     <button data-menu="wish"><svg class="i"><use href="#heart"/></svg>Lista de Desejos<span class="count" data-wishcount></span></button>
     <button data-menu="cart"><svg class="i"><use href="#cart"/></svg>Carrinho de Compras</button>
     <button data-menu="account"><svg class="i"><use href="#user"/></svg>Minha Conta</button>
+    <button data-menu="track" id="menu-track" hidden><svg class="i"><use href="#bag"/></svg>Seguir encomenda</button>
     <hr>
     <button data-menu="howto">Como encomendar</button>
     <button data-menu="about">Sobre a Movisom</button>
@@ -732,14 +890,87 @@ a.info:hover b{color:var(--accent-dark)}
       <h2>Minha conta</h2>
       <button class="icon-button" data-close aria-label="Fechar">×</button>
     </div>
-    <p class="muted" style="margin-top:6px">Guarde aqui os seus dados para preencher as encomendas mais depressa. Ficam guardados só neste aparelho. Não há palavra-passe nem conta online.</p>
-    <form id="account-form">
-      <label class="field">Nome<input type="text" id="a-name" autocomplete="name"></label>
-      <label class="field">Telefone<input type="tel" id="a-phone" autocomplete="tel"></label>
-      <label class="field">Morada<input type="text" id="a-address" autocomplete="street-address"></label>
-      <button class="primary full" type="submit">Guardar os meus dados</button>
-      <button class="secondary" type="button" id="a-clear" style="margin-top:10px;width:100%">Apagar os meus dados</button>
-    </form>
+
+    <div id="acc-server" hidden>
+      <div id="acc-out">
+        <p class="muted" style="margin-top:6px">Crie uma conta com o seu email e uma palavra-passe que só você sabe. Assim vê as suas encomendas e acompanha a entrega.</p>
+        <div class="seg" role="tablist">
+          <button type="button" class="active" data-acc="login">Entrar</button>
+          <button type="button" data-acc="register">Criar conta</button>
+        </div>
+        <form id="login-form" class="acc-form" novalidate>
+          <label class="field">Email<input type="email" id="l-email" autocomplete="username" inputmode="email" autocapitalize="none" required></label>
+          <label class="field">Palavra-passe<input type="password" id="l-pass" autocomplete="current-password" required></label>
+          <label class="acc-check"><input type="checkbox" data-showpw="l-pass"> Mostrar palavra-passe</label>
+          <p class="acc-err" id="l-err" role="alert"></p>
+          <button class="primary full" type="submit">Entrar</button>
+          <p class="acc-hint">Esqueceu a palavra-passe? Fale connosco por <a href="#" id="forgot-wa" target="_blank" rel="noopener">WhatsApp</a> ou <a href="#" id="forgot-mail">email</a> e damos-lhe uma nova, temporária.</p>
+        </form>
+        <form id="reg-form" class="acc-form" hidden novalidate>
+          <label class="field">Nome<input type="text" id="r-name" autocomplete="name" required></label>
+          <label class="field">Email<input type="email" id="r-email" autocomplete="email" inputmode="email" autocapitalize="none" required></label>
+          <label class="field">Telefone<input type="tel" id="r-phone" autocomplete="tel"></label>
+          <label class="field">Escolha uma palavra-passe<input type="password" id="r-pass" autocomplete="new-password" minlength="8" required></label>
+          <label class="acc-check"><input type="checkbox" data-showpw="r-pass"> Mostrar palavra-passe</label>
+          <p class="acc-hint">Pelo menos 8 caracteres. Use letras e números e não a partilhe com ninguém.</p>
+          <p class="acc-err" id="r-err" role="alert"></p>
+          <button class="primary full" type="submit">Criar conta</button>
+        </form>
+      </div>
+
+      <div id="acc-in" hidden>
+        <p class="acc-hello"><b id="acc-name"></b><span id="acc-email"></span></p>
+        <div class="seg" role="tablist">
+          <button type="button" class="active" data-acc="orders">As minhas encomendas</button>
+          <button type="button" data-acc="profile">Os meus dados</button>
+        </div>
+        <div id="acc-orders"></div>
+        <div id="acc-profile" hidden>
+          <form id="prof-form" class="acc-form" novalidate>
+            <label class="field">Nome<input type="text" id="p-name" autocomplete="name" required></label>
+            <label class="field">Telefone<input type="tel" id="p-phone" autocomplete="tel"></label>
+            <label class="field">Morada (guardada só neste aparelho)<input type="text" id="p-address" autocomplete="street-address"></label>
+            <p class="acc-err" id="p-err" role="alert"></p>
+            <p class="acc-ok" id="p-ok" role="status"></p>
+            <button class="primary full" type="submit">Guardar os meus dados</button>
+          </form>
+          <details class="acc-box">
+            <summary>Mudar a palavra-passe</summary>
+            <form id="pw-form" class="acc-form" novalidate>
+              <label class="field">Palavra-passe actual<input type="password" id="w-cur" autocomplete="current-password"></label>
+              <label class="field">Nova palavra-passe<input type="password" id="w-new" autocomplete="new-password" minlength="8"></label>
+              <label class="acc-check"><input type="checkbox" data-showpw="w-new"> Mostrar palavra-passe</label>
+              <p class="acc-err" id="w-err" role="alert"></p>
+              <p class="acc-ok" id="w-ok" role="status"></p>
+              <button class="secondary" type="submit">Mudar palavra-passe</button>
+            </form>
+          </details>
+        </div>
+        <div class="acc-foot"><button class="secondary" type="button" id="acc-logout">Sair da conta</button></div>
+      </div>
+
+      <details class="acc-box" id="track-box">
+        <summary>Seguir uma encomenda (sem conta)</summary>
+        <form id="track-form" class="acc-form" novalidate>
+          <label class="field">Referência da encomenda<input type="text" id="t-ref" placeholder="MOV-261222-AB12" autocapitalize="characters" autocomplete="off"></label>
+          <label class="field">Telefone usado na encomenda<input type="tel" id="t-phone" autocomplete="tel"></label>
+          <p class="acc-err" id="t-err" role="alert"></p>
+          <button class="primary full" type="submit">Ver estado</button>
+        </form>
+        <div id="t-result"></div>
+      </details>
+    </div>
+
+    <div class="acc-local" id="acc-local">
+      <p class="muted" style="margin-top:6px">Guarde aqui os seus dados para preencher as encomendas mais depressa. Ficam guardados só neste aparelho. Não há palavra-passe nem conta online.</p>
+      <form id="account-form">
+        <label class="field">Nome<input type="text" id="a-name" autocomplete="name"></label>
+        <label class="field">Telefone<input type="tel" id="a-phone" autocomplete="tel"></label>
+        <label class="field">Morada<input type="text" id="a-address" autocomplete="street-address"></label>
+        <button class="primary full" type="submit">Guardar os meus dados</button>
+        <button class="secondary" type="button" id="a-clear" style="margin-top:10px;width:100%">Apagar os meus dados</button>
+      </form>
+    </div>
     <div class="stack" style="margin-top:14px">
       <button class="secondary" data-menu="wish">Lista de desejos <span class="count" data-wishcount></span></button>
       <button class="secondary" data-menu="cart">Carrinho de compras</button>
@@ -770,6 +1001,7 @@ a.info:hover b{color:var(--accent-dark)}
       <button class="icon-button" data-close aria-label="Fechar">×</button>
     </div>
     <p class="muted" id="order-step" style="margin-top:6px">Passo 1 de 2 · Os seus dados</p>
+    <p class="note" id="order-acc"></p>
     <form id="order-form">
       <label class="field">Nome<input type="text" id="o-name" autocomplete="name" required></label>
       <label class="field">Telefone<input type="tel" id="o-phone" autocomplete="tel" required pattern="[0-9+ ]{9,}" title="Pelo menos 9 algarismos"></label>
@@ -1305,7 +1537,8 @@ document.addEventListener("click", e => {
     $("menu-modal").close();
     if (d.menu === "cart") { $("account-modal").close(); $("open-cart").click(); }
     if (d.menu === "wish") { $("account-modal").close(); renderWish(); $("wish-modal").showModal(); }
-    if (d.menu === "account") { fillAccountForm(); $("account-modal").showModal(); }
+    if (d.menu === "account") openAccount();
+    if (d.menu === "track") openAccount("track");
     if (d.menu === "about") $("sobre").scrollIntoView();
     if (d.menu === "howto") $("como").scrollIntoView();
     if (d.menu === "contact") $("contacto").scrollIntoView();
@@ -1390,7 +1623,7 @@ $("sort").addEventListener("change", renderProducts);
 const WHATSAPP = "244944507331";
 const EMAIL = "capimovisom@gmail.com";
 // bank details for the payment step: fill these in and the transfer instructions appear
-const BANK = {titular: "", banco: "", iban: ""};
+const BANK = {titular: "MOVISOM - Representação Electrónica, Lda", banco: "BFA (Banco de Fomento Angola)", iban: "AO06 0006 0000 7579 4511 3013 2"};
 // numbers for mobile payments: fill in when the shop gives them
 const PAY = {express: "", unitel: ""};
 const METHODS = [
@@ -1671,7 +1904,7 @@ function fillPayment() {
   const table = rows => `<table class="specs">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join("")}</table>`;
   let html, steps;
   if (m === "banco") {
-    html = ready ? table([["Titular", BANK.titular], ["Banco", BANK.banco], ["IBAN", BANK.iban]].filter(r => r[1])) + `<button type="button" class="copy" data-copy="${esc(BANK.iban)}">Copiar IBAN</button>`
+    html = ready ? table([["Titular", BANK.titular], ["Banco", BANK.banco], ["IBAN", BANK.iban]].filter(r => r[1])) + `<button type="button" class="copy" data-copy="${esc(BANK.iban.replace(/\s/g, ""))}">Copiar IBAN</button>`
       : note("Os dados bancários da loja (IBAN) vão aparecer aqui. Ainda não estão disponíveis. Não faça nenhuma transferência por agora.");
     steps = ["Transfira o valor exato para a conta indicada.", "Escreva a referência na descrição da transferência.", "Envie-nos o comprovativo por email. Só assim a loja recebe a sua encomenda."];
   } else if (m === "express" || m === "unitel") {
@@ -1710,9 +1943,10 @@ async function sendOrder() {
     items: cartLines().map(l => ({id: l.p.id, name: l.p.name, opt: l.color ? describeSel(l.p, l.color) : "", qty: l.q, price: priceFor(l.p, l.color)}))
   };
   try {
-    const r = await fetch("/api/orders", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)});
+    const r = await fetch("/api/orders", {method: "POST", headers: {"content-type": "application/json", ...authHeaders()}, body: JSON.stringify(body)});
     if (!r.ok) throw new Error(String(r.status));
-    box.textContent = "✓ A sua encomenda " + orderRef + " ficou registada na loja. Falta enviar o comprovativo de pagamento.";
+    box.textContent = "✓ A sua encomenda " + orderRef + " ficou registada na loja. Falta enviar o comprovativo de pagamento. " +
+      (customer ? "Pode acompanhá-la em «Minha conta»." : "Para a acompanhar, use «Seguir encomenda» no menu com esta referência e o seu telefone.");
     box.style.display = "block";
   } catch (err) { /* sem ligação ao servidor: continua pelo email */ }
 }
@@ -1774,9 +2008,11 @@ function fillAccountForm() {
   $("a-name").value = account.name || ""; $("a-phone").value = account.phone || ""; $("a-address").value = account.address || "";
 }
 function prefillOrder() {
-  if (account.name && !$("o-name").value) $("o-name").value = account.name;
-  if (account.phone && !$("o-phone").value) $("o-phone").value = account.phone;
-  if (account.address && !$("o-address").value) $("o-address").value = account.address;
+  const src = customer ? {name: customer.name, phone: customer.phone, address: account.address} : account;
+  if (src.name && !$("o-name").value) $("o-name").value = src.name;
+  if (src.phone && !$("o-phone").value) $("o-phone").value = src.phone;
+  if (src.address && !$("o-address").value) $("o-address").value = src.address;
+  updateOrderAcc();
 }
 $("account-form").addEventListener("submit", e => {
   e.preventDefault();
@@ -1789,6 +2025,135 @@ $("a-clear").onclick = () => {
   try { localStorage.removeItem("movisom-account"); } catch (err) {}
   fillAccountForm(); toast("Dados apagados");
 };
+
+/* ---- conta online: email + palavra-passe (só com a loja ligada ao servidor) ---- */
+let customer = null, token = "";
+try { token = localStorage.getItem("movisom-token") || ""; } catch (e) {}
+const authHeaders = () => token ? {authorization: "Bearer " + token} : {};
+async function accApi(method, path, body) {
+  const r = await fetch(path, {method, headers: {"content-type": "application/json", ...authHeaders()}, body: body === undefined ? undefined : JSON.stringify(body)});
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) { const err = new Error((j && j.error) || "Não foi possível ligar à loja. Tente de novo."); err.status = r.status; throw err; }
+  return j;
+}
+const STATUS_TXT = {pendente: "A aguardar pagamento", pago: "Paga", entregue: "Entregue", cancelado: "Cancelada"};
+const fmtDate = t => { const d = new Date(String(t).replace(" ", "T") + "Z"); return isNaN(d) ? "" : d.toLocaleDateString("pt-PT", {timeZone: "Africa/Luanda", day: "2-digit", month: "2-digit", year: "numeric"}); };
+function orderCard(o) {
+  const step = o.status === "entregue" ? 3 : o.status === "pago" ? 2 : 1;
+  const tl = o.status === "cancelado" ? "" : `<ol class="otl" aria-label="Estado da encomenda"><li class="on">Recebida</li><li class="${step >= 2 ? "on" : ""}">Paga</li><li class="${step >= 3 ? "on" : ""}">Entregue</li></ol>`;
+  const link = /^https?:\/\//i.test(o.track_url || "") ? `<a class="primary" href="${esc(o.track_url)}" target="_blank" rel="noopener noreferrer">Seguir encomenda ↗</a>` : "";
+  const note = o.track_note ? `<p class="onote">${esc(o.track_note)}</p>` : "";
+  const refunded = o.refunded ? `<p class="onote">Devolvido: ${money(o.refunded)}</p>` : "";
+  return `<article class="ocard">
+    <div class="ohead"><div><b>${esc(o.id)}</b><small>${esc(fmtDate(o.created_at))} · ${esc(o.method || "")}</small></div><span class="ostatus ${esc(o.status)}">${esc(STATUS_TXT[o.status] || o.status)}</span></div>
+    ${tl}
+    <ul class="oitems">${(o.items || []).map(i => `<li><span>${esc(i.qty)}× ${esc(i.name)}${i.opt ? " · " + esc(i.opt) : ""}</span><span>${money(i.price * i.qty)}</span></li>`).join("")}</ul>
+    <div class="ototal"><span>Total</span><span>${money(o.total)}</span></div>
+    ${link || note || refunded ? `<div class="otrack">${link}${note}${refunded}</div>` : ""}
+  </article>`;
+}
+async function loadMyOrders() {
+  const box = $("acc-orders");
+  box.innerHTML = `<p class="muted" style="margin-top:14px">A carregar…</p>`;
+  try {
+    const r = await accApi("GET", "/api/account/orders");
+    box.innerHTML = r.orders.length ? r.orders.map(orderCard).join("") : `<div class="empty" style="padding:28px 6px">Ainda não tem encomendas nesta conta.<br>Quando encomendar com a sessão iniciada, aparece aqui.</div>`;
+  } catch (err) {
+    if (err.status === 401) { endSession(); return; }
+    box.innerHTML = `<p class="acc-err" style="margin-top:14px">${esc(err.message)}</p>`;
+  }
+}
+function accTab(name) {
+  document.querySelectorAll("#acc-out [data-acc]").forEach(b => b.classList.toggle("active", b.dataset.acc === name));
+  $("login-form").hidden = name !== "login"; $("reg-form").hidden = name !== "register";
+}
+function accInTab(name) {
+  document.querySelectorAll("#acc-in [data-acc]").forEach(b => b.classList.toggle("active", b.dataset.acc === name));
+  $("acc-orders").hidden = name !== "orders"; $("acc-profile").hidden = name !== "profile";
+  if (name === "orders") loadMyOrders();
+  if (name === "profile") { $("p-name").value = customer.name || ""; $("p-phone").value = customer.phone || ""; $("p-address").value = account.address || ""; $("p-err").textContent = ""; $("p-ok").textContent = ""; }
+}
+function updateOrderAcc() {
+  const el = $("order-acc");
+  if (!SERVER) { el.style.display = "none"; return; }
+  el.style.display = "block";
+  el.innerHTML = customer ? `✓ Sessão iniciada como <b>${esc(customer.email)}</b>. Esta encomenda fica guardada na sua conta.`
+    : `Tem conta? <button type="button" class="linkbtn" data-acc-open>Entre</button> ou crie uma para guardar e acompanhar as suas encomendas. Também pode encomendar sem conta.`;
+}
+function renderAccount() {
+  if (!SERVER) return;
+  $("acc-out").hidden = !!customer; $("acc-in").hidden = !customer;
+  if (customer) {
+    $("acc-name").textContent = "Olá, " + (customer.name || "cliente"); $("acc-email").textContent = customer.email;
+    if ($("account-modal").open) accInTab($("acc-orders").hidden ? "profile" : "orders");
+  }
+  updateOrderAcc();
+}
+function setSession(res) {
+  token = res.token || token; customer = res.customer;
+  try { localStorage.setItem("movisom-token", token); } catch (e) {}
+  renderAccount(); prefillOrder();
+}
+function endSession() {
+  token = ""; customer = null;
+  try { localStorage.removeItem("movisom-token"); } catch (e) {}
+  renderAccount();
+}
+function openAccount(tab) {
+  if (!SERVER) { fillAccountForm(); $("account-modal").showModal(); return; }
+  renderAccount();
+  if (!$("account-modal").open) $("account-modal").showModal();
+  if (customer) accInTab("orders"); else accTab("login");
+  if (tab === "track") { $("track-box").open = true; $("track-box").scrollIntoView({block: "center"}); }
+}
+async function submitForm(form, errId, fn) {
+  const err = $(errId), btn = form.querySelector("button[type=submit]");
+  err.textContent = ""; btn.disabled = true;
+  try { await fn(); } catch (e) { err.textContent = e.message; } finally { btn.disabled = false; }
+}
+if (SERVER) {
+  $("acc-local").hidden = true; $("acc-server").hidden = false; $("menu-track").hidden = false;
+  $("forgot-wa").href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent("Olá! Esqueci a palavra-passe da minha conta Movisom.");
+  $("forgot-mail").href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Nova palavra-passe da conta Movisom");
+  $("account-modal").addEventListener("click", e => {
+    const b = e.target.closest("[data-acc]"); if (!b) return;
+    const t = b.dataset.acc;
+    if (t === "login" || t === "register") accTab(t); else accInTab(t);
+  });
+  document.addEventListener("click", e => { if (e.target.closest("[data-acc-open]")) openAccount(); });
+  document.addEventListener("change", e => { const id = e.target.dataset && e.target.dataset.showpw; if (id) $(id).type = e.target.checked ? "text" : "password"; });
+  $("login-form").addEventListener("submit", e => { e.preventDefault(); submitForm(e.target, "l-err", async () => {
+    if (!$("l-email").value.trim() || !$("l-pass").value) throw new Error("Escreva o email e a palavra-passe");
+    setSession(await accApi("POST", "/api/account/login", {email: $("l-email").value, password: $("l-pass").value}));
+    $("l-pass").value = ""; accInTab("orders"); toast("Sessão iniciada ✓");
+  }); });
+  $("reg-form").addEventListener("submit", e => { e.preventDefault(); submitForm(e.target, "r-err", async () => {
+    if ($("r-pass").value.length < 8) throw new Error("A palavra-passe tem de ter pelo menos 8 caracteres");
+    setSession(await accApi("POST", "/api/account/register", {name: $("r-name").value, email: $("r-email").value, phone: $("r-phone").value, password: $("r-pass").value}));
+    $("r-pass").value = ""; accInTab("orders"); toast("Conta criada ✓");
+  }); });
+  $("prof-form").addEventListener("submit", e => { e.preventDefault(); submitForm(e.target, "p-err", async () => {
+    const r = await accApi("PUT", "/api/account/me", {name: $("p-name").value, phone: $("p-phone").value});
+    customer = r.customer; account = {...account, address: $("p-address").value.trim()};
+    try { localStorage.setItem("movisom-account", JSON.stringify(account)); } catch (err) {}
+    $("acc-name").textContent = "Olá, " + (customer.name || "cliente"); $("p-ok").textContent = "Dados guardados ✓";
+  }); });
+  $("pw-form").addEventListener("submit", e => { e.preventDefault(); submitForm(e.target, "w-err", async () => {
+    $("w-ok").textContent = "";
+    setSession(await accApi("POST", "/api/account/password", {current: $("w-cur").value, next: $("w-new").value}));
+    $("w-cur").value = ""; $("w-new").value = ""; $("w-ok").textContent = "Palavra-passe mudada ✓";
+  }); });
+  $("acc-logout").onclick = () => { endSession(); accTab("login"); toast("Sessão terminada"); };
+  $("track-form").addEventListener("submit", e => { e.preventDefault(); submitForm(e.target, "t-err", async () => {
+    $("t-result").innerHTML = "";
+    const r = await accApi("POST", "/api/track", {ref: $("t-ref").value, phone: $("t-phone").value});
+    $("t-result").innerHTML = orderCard(r.order);
+  }); });
+  if (token) accApi("GET", "/api/account/me").then(r => { customer = r.customer; renderAccount(); prefillOrder(); }).catch(err => { if (err.status === 401) endSession(); });
+  const qs = new URLSearchParams(location.search).get("rastreio");
+  if (qs && /^MOV-\d{6}-[A-Z0-9]{4}$/i.test(qs.trim())) { $("t-ref").value = qs.trim().toUpperCase(); setTimeout(() => openAccount("track"), 400); }
+  updateOrderAcc();
+}
 $("wish-modal").addEventListener("click", e => { if (e.target.closest("[data-view]")) $("wish-modal").close(); });
 updateWishCount();
 $("search").addEventListener("input", () => {
