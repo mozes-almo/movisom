@@ -818,7 +818,7 @@ dialog::backdrop{background:rgba(5,11,20,.55);backdrop-filter:blur(3px)}
         <input type="text" id="news-name" placeholder="Nome" autocomplete="name" aria-label="Nome">
         <input type="email" id="news-email" placeholder="E-mail" autocomplete="email" aria-label="E-mail" inputmode="email">
         <button type="submit">Inscrever</button>
-        <label class="f-chk"><input type="checkbox" id="news-ok"> Aceito receber novidades e ofertas da Movisom Angola.</label>
+        <label class="f-chk"><input type="checkbox" id="news-ok"> Aceito receber novidades e ofertas da Movisom Angola por email (até 3 por semana). Posso cancelar quando quiser.</label>
         <p class="f-msg" id="news-msg" role="status"></p>
       </form>
     </div>
@@ -1022,7 +1022,7 @@ dialog::backdrop{background:rgba(5,11,20,.55);backdrop-filter:blur(3px)}
       <div class="pay-amount"><span class="muted">Valor a pagar</span><b id="pay-amount"></b><button type="button" class="copy" id="pay-amount-copy" data-copy="">Copiar valor</button></div>
       <h3 class="pay-title" id="pay-title">Transferência bancária</h3>
       <div id="pay-bank"></div>
-      <div class="pay-ref" id="pay-ref-box"><small>Referência (escreva-a na descrição da transferência)</small><b id="pay-ref"></b><button type="button" class="copy" id="pay-ref-copy" data-copy="">Copiar referência</button></div>
+      <div class="pay-ref" id="pay-ref-box"><small>Referência: <span style="font-weight:700;color:var(--ink,#111)">escreva-a na descrição da transferência</span>. É assim que a loja reconhece o seu pagamento e confirma a encomenda mais depressa.</small><b id="pay-ref"></b><button type="button" class="copy" id="pay-ref-copy" data-copy="">Copiar referência</button></div>
       <ol class="pay-steps" id="pay-steps">
         <li>Transfira o valor exato para a conta indicada.</li>
         <li>Escreva a referência na descrição da transferência.</li>
@@ -1906,7 +1906,7 @@ function fillPayment() {
   if (m === "banco") {
     html = ready ? table([["Titular", BANK.titular], ["Banco", BANK.banco], ["IBAN", BANK.iban]].filter(r => r[1])) + `<button type="button" class="copy" data-copy="${esc(BANK.iban.replace(/\s/g, ""))}">Copiar IBAN</button>`
       : note("Os dados bancários da loja (IBAN) vão aparecer aqui. Ainda não estão disponíveis. Não faça nenhuma transferência por agora.");
-    steps = ["Transfira o valor exato para a conta indicada.", "Escreva a referência na descrição da transferência.", "Envie-nos o comprovativo por email. Só assim a loja recebe a sua encomenda."];
+    steps = ["Transfira o valor exato para a conta indicada.", "Escreva a referência " + orderRef + " na descrição da transferência. Sem ela, a confirmação pode demorar.", "Envie-nos o comprovativo por email. Só assim a loja recebe a sua encomenda."];
   } else if (m === "express" || m === "unitel") {
     const num = PAY[m], name = methodLabel(m);
     html = ready ? table([["Número", num]]) + `<button type="button" class="copy" data-copy="${esc(num)}">Copiar número</button>`
@@ -2194,6 +2194,14 @@ setInterval(updateStatus, 60000);
     if(!name){ msg.textContent="Escreva o seu nome."; return; }
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ msg.textContent="Escreva um e-mail válido."; return; }
     if(!ok){ msg.textContent="Marque a caixa para aceitar receber novidades."; return; }
+    if(typeof SERVER!=="undefined" && SERVER){
+      const btn=form.querySelector("button[type=submit]"); btn.disabled=true; msg.textContent="A inscrever…";
+      fetch("/api/newsletter/subscribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:name,email:mail,consent:true})})
+        .then(r=>r.json().catch(()=>({})).then(j=>{ if(!r.ok) throw new Error(j.error||"Não foi possível inscrever agora."); msg.textContent="Inscrição feita ✓ Vai receber as nossas ofertas por email. Pode cancelar a qualquer momento."; form.reset(); }))
+        .catch(err=>{ msg.textContent=err.message||"Não foi possível inscrever agora."; })
+        .then(()=>{ btn.disabled=false; });
+      return;
+    }
     const body="Nome: "+name+"\nE-mail: "+mail+"\n\nQuero receber novidades e ofertas da Movisom Angola.";
     msg.textContent="Quase lá! Envie o e-mail que abriu para concluir a inscrição.";
     location.href="mailto:"+EMAIL+"?subject="+encodeURIComponent("Inscrição newsletter")+"&body="+encodeURIComponent(body);
