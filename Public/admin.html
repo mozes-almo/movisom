@@ -275,6 +275,23 @@ dialog .foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;posit
   <div class="foot"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" type="submit">Guardar</button></div>
 </form></dialog>
 
+<dialog id="dlg-match"><form id="match-form" method="dialog">
+  <div class="dh"><h3>Confirmar pagamentos</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
+  <div class="note info" style="margin:0">Cole aqui o extracto do banco ou as mensagens com os comprovativos. A app procura as referências <b>MOV-…</b> e compara o valor. Só marca como paga quando você tocar no botão.</div>
+  <label class="f">Texto do extracto ou mensagens<textarea id="mt-text" rows="6" placeholder="Ex.: 22/12 Transferência recebida 60 000,00 AKZ MOV-261222-AB12 …"></textarea></label>
+  <div id="mt-out"></div>
+  <div class="foot"><button type="button" class="btn ghost" data-close>Fechar</button></div>
+</form></dialog>
+
+<dialog id="dlg-sub"><form id="sub-form" method="dialog">
+  <div class="dh"><h3>Adicionar à newsletter</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
+  <div class="note info" style="margin:0">Adicione só quem lhe deu autorização para receber as ofertas por email.</div>
+  <label class="f">Email<input id="sa-email" type="email" inputmode="email" autocapitalize="none" maxlength="120"></label>
+  <label class="f">Nome (opcional)<input id="sa-name" maxlength="100"></label>
+  <div class="err" id="sa-err" role="alert"></div>
+  <div class="foot"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" type="submit">Adicionar</button></div>
+</form></dialog>
+
 <dialog id="dlg-cpw"><form id="cpw-form" method="dialog">
   <div class="dh"><h3>Nova palavra-passe do cliente</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
   <div id="cp-info" class="muted"></div>
@@ -367,7 +384,7 @@ async function act(fn, okMsg) { try { const r = await fn(); if (okMsg) toast(okM
 let S = {products: [], banners: [], orders: [], refunds: [], expenses: []};
 let tab = "resumo";
 const P = {key: "mes", from: "", to: ""};
-const UI = {q: "", cat: "", only: "", limit: 60, ostatus: "pendente", oq: "", cq: ""};
+const UI = {q: "", cat: "", only: "", limit: 60, ostatus: "pendente", oq: "", cq: "", csub: "contas", sq: ""};
 const SEL = new Set();
 
 function range() {
@@ -484,7 +501,7 @@ function orderList() {
 }
 function viewOrders() {
   const count = s => S.orders.filter(o => o.status === s).length;
-  $("view").innerHTML = `<div class="pagehead"><h2>Encomendas</h2><button class="btn" data-act="new-sale" type="button">+ Venda na loja</button></div>
+  $("view").innerHTML = `<div class="pagehead"><h2>Encomendas</h2><div class="row"><button class="btn ghost" data-act="match-open" type="button">Confirmar pagamentos</button><button class="btn" data-act="new-sale" type="button">+ Venda na loja</button></div></div>
     <div class="note info">As encomendas feitas no site aparecem aqui como <b>Por confirmar</b>. Quando vir o comprovativo de pagamento, marque como <b>paga</b>: só então contam para as vendas e o lucro.</div>
     <div class="row" style="margin-bottom:12px"><select id="o-status" class="grow" aria-label="Estado">${[["pendente", "Por confirmar"], ["pago", "Pagas"], ["entregue", "Entregues"], ["cancelado", "Canceladas"], ["todas", "Todas"]].map(([k, l]) => `<option value="${k}" ${UI.ostatus === k ? "selected" : ""}>${l}${k !== "todas" ? " (" + count(k) + ")" : ""}</option>`).join("")}</select>
     <input id="o-q" class="grow" placeholder="Procurar referência, nome, telefone, email" value="${esc(UI.oq)}"></div>
@@ -510,13 +527,79 @@ function customerList() {
   $("clist").innerHTML = l.length ? l.map(customerHtml).join("") : `<div class="card muted">${all.length ? "Nenhum cliente encontrado." : "Ainda não há clientes com conta. Aparecem aqui quando alguém criar uma conta na loja."}</div>`;
   $("ccount").textContent = l.length + " de " + all.length + " clientes";
 }
+let NL = {id: null, subject: "", body: ""};
 function viewCustomers() {
-  $("view").innerHTML = `<div class="pagehead"><h2>Clientes</h2></div>
+  const subs = S.subscribers || [], on = subs.filter(x => x.active).length;
+  const seg = `<div class="row" style="margin-bottom:12px">${[["contas", "Contas (" + (S.customers || []).length + ")"], ["newsletter", "Subscritores (" + on + "/" + subs.length + ")"], ["escrever", "Newsletter"]].map(([k, l]) => `<button type="button" class="btn sm ${UI.csub === k ? "" : "ghost"}" data-act="csub" data-id="${k}">${l}</button>`).join("")}</div>`;
+  if (UI.csub === "newsletter") return viewSubscribers(seg);
+  if (UI.csub === "escrever") return viewNewsletter(seg);
+  $("view").innerHTML = `<div class="pagehead"><h2>Clientes</h2></div>${seg}
     <div class="note info">Aqui estão os clientes que criaram uma conta na loja. A palavra-passe de cada cliente é secreta: nem você a consegue ver. Se um cliente a esquecer, toque em <b>Nova palavra-passe</b>, diga-lhe a nova e ele pode mudá-la em «Minha conta».</div>
     <div class="row" style="margin-bottom:10px"><input id="c-q" class="grow" placeholder="Procurar nome, email, telefone" value="${esc(UI.cq)}"></div>
     <small id="ccount" class="muted"></small>
     <div class="list" id="clist" style="margin-top:8px"></div>`;
   customerList();
+}
+const weekStart = () => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+const sentThisWeek = () => (S.newsletters || []).filter(n => n.status === "enviada" && n.sent_at && n.sent_at.slice(0, 10) >= weekStart()).length;
+function subHtml(x) {
+  return `<article class="order"><div class="head"><div><b>${esc(x.name || "(sem nome)")}</b> <span class="pill ${x.active ? "good" : "off"}">${x.active ? "Recebe" : "Não recebe"}</span> <span class="pill">${x.source === "painel" ? "Adicionado por si" : "Da loja"}</span></div></div>
+    <small>${esc(x.email)}</small><small>Inscrito ${esc(niceStamp(x.created_at))}</small>
+    <div class="acts" style="justify-content:flex-start"><label class="chk"><input type="checkbox" data-act="sub-toggle" data-id="${x.id}" ${x.active ? "checked" : ""} style="width:22px;min-height:22px"> Recebe a newsletter</label>
+    <button class="btn sm danger" data-act="sub-del" data-id="${x.id}">Apagar</button></div></article>`;
+}
+function subList() {
+  const q = UI.sq.toLowerCase(), all = S.subscribers || [];
+  const l = all.filter(x => !q || (x.name + " " + x.email).toLowerCase().includes(q));
+  $("slist").innerHTML = l.length ? l.map(subHtml).join("") : `<div class="card muted">${all.length ? "Nenhum subscritor encontrado." : "Ainda ninguém se inscreveu. Aparecem aqui quando um cliente se inscrever no fim da loja."}</div>`;
+  $("scount").textContent = l.length + " de " + all.length + " · " + all.filter(x => x.active).length + " com visto (recebem)";
+}
+function viewSubscribers(seg) {
+  $("view").innerHTML = `<div class="pagehead"><h2>Clientes</h2></div>${seg}
+    <div class="note info">Quem se inscreve na newsletter no fim da loja aparece aqui. Com o <b>visto</b>, o cliente recebe as ofertas (até 3 emails por semana). Tire o visto para parar de lhe enviar. Cada email leva uma ligação para o próprio cliente cancelar.</div>
+    <div class="row" style="margin-bottom:10px"><input id="s-q" class="grow" placeholder="Procurar nome ou email" value="${esc(UI.sq)}"></div>
+    <div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="sub-add" type="button">+ Adicionar email</button><button class="btn sm ghost" data-act="sub-copy" type="button">Copiar emails com visto</button><button class="btn sm ghost" data-act="sub-csv" type="button">Descarregar lista (CSV)</button><button class="btn sm ghost" data-act="sub-all" data-id="1" type="button">Marcar todos</button><button class="btn sm ghost" data-act="sub-all" data-id="0" type="button">Desmarcar todos</button></div>
+    <small id="scount" class="muted"></small><div class="list" id="slist" style="margin-top:8px"></div>`;
+  subList();
+}
+function nlWeek() {
+  const n = sentThisWeek();
+  return `<div class="note ${n >= 3 ? "warn" : "info"}">Esta semana: <b>${n} de 3</b> newsletters enviadas. Dias sugeridos: segunda, quarta e sexta. Prometemos aos clientes no máximo 3 por semana.</div>`;
+}
+function nlItem(n) {
+  const sent = n.status === "enviada";
+  return `<article class="order"><div class="head"><div><b>${esc(n.subject)}</b> <span class="pill ${sent ? "good" : ""}">${sent ? "Enviada" : "Rascunho"}</span></div></div>
+    <small>${sent ? "Enviada " + esc(niceStamp(n.sent_at)) + " a " + n.sent_count + " pessoas" : "Criada " + esc(niceStamp(n.created_at))}</small>
+    <div class="refs" style="white-space:pre-wrap;max-height:90px;overflow:hidden">${esc(n.body.slice(0, 220))}${n.body.length > 220 ? "…" : ""}</div>
+    <div class="acts" style="justify-content:flex-start"><button class="btn sm ghost" data-act="nl-edit" data-id="${n.id}">Editar</button>
+    <button class="btn sm" data-act="nl-send" data-id="${n.id}">${sent ? "Enviar outra vez" : "Enviar agora"}</button>
+    <button class="btn sm ghost" data-act="nl-copy-mails" data-id="${n.id}">Copiar emails</button>
+    <button class="btn sm ghost" data-act="nl-copy-text" data-id="${n.id}">Copiar texto</button>
+    <button class="btn sm ghost" data-act="nl-mailto" data-id="${n.id}">Abrir no email</button>
+    ${sent ? "" : `<button class="btn sm ghost" data-act="nl-done" data-id="${n.id}">Marcar como enviada</button>`}
+    <button class="btn sm danger" data-act="nl-del" data-id="${n.id}">Apagar</button></div></article>`;
+}
+function viewNewsletter(seg) {
+  const auto = S.mail && S.mail.auto;
+  $("view").innerHTML = `<div class="pagehead"><h2>Clientes</h2></div>${seg}${nlWeek()}
+    <div class="card stack"><b>${NL.id ? "Editar newsletter" : "Nova newsletter"}</b>
+      <label class="f">Assunto<input id="nl-subject" maxlength="150" value="${esc(NL.subject)}" placeholder="Ex.: Ofertas de Natal na Movisom"></label>
+      <label class="f">Texto<textarea id="nl-body" rows="10" maxlength="20000" placeholder="Escreva aqui as ofertas. Uma linha em branco separa os parágrafos. Ligações https:// ficam clicáveis.">${esc(NL.body)}</textarea></label>
+      <div class="row"><label class="btn sm ghost" style="cursor:pointer">Carregar um ficheiro (.txt, .md ou .html)<input id="nl-file" type="file" accept=".txt,.md,.html,.htm,text/plain,text/html" hidden></label>
+      <button class="btn sm" data-act="nl-save" type="button">Guardar rascunho</button>${NL.id ? `<button class="btn sm ghost" data-act="nl-new" type="button">Nova</button>` : ""}</div>
+      <div class="err" id="nl-err" role="alert"></div></div>
+    <div class="note ${auto ? "info" : "warn"}" style="margin-top:12px">${auto ? "Envio automático ligado: «Enviar agora» manda o email a todos os subscritores com visto." : "Envio automático desligado. Use «Copiar emails» e «Abrir no email» (ponha os emails em Bcc), ou ligue um serviço de email (veja o GUIA)."}</div>
+    <div class="list" id="nllist" style="margin-top:12px">${(S.newsletters || []).map(nlItem).join("") || `<div class="card muted">Ainda não há newsletters guardadas.</div>`}</div>`;
+}
+const nlMails = () => (S.subscribers || []).filter(x => x.active).map(x => x.email);
+const nlById = id => (S.newsletters || []).find(x => x.id === +id);
+function htmlToText(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("script,style,head").forEach(n => n.remove());
+  doc.querySelectorAll("br").forEach(n => n.replaceWith("\n"));
+  doc.querySelectorAll("p,div,li,h1,h2,h3,h4,tr").forEach(n => n.append("\n\n"));
+  doc.querySelectorAll("a[href]").forEach(a => { const h = a.getAttribute("href"); if (/^https?:\/\//i.test(h) && !a.textContent.includes(h)) a.append(" (" + h + ")"); });
+  return (doc.body.textContent || "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 /* ---------- rastreio ---------- */
@@ -831,9 +914,59 @@ document.addEventListener("change", e => {
   else if (t.id === "bf-file") { const f = t.files[0]; t.value = ""; if (f) act(async () => { const r = await uploadImage(f, 1080, .85); BF.image = r.id; bfPaint(); }); }
   else if (t.name === "bf-kind") bfPaint();
 });
+/* ---------- Confirmar pagamentos (extracto) ---------- */
+function amountsIn(text) {
+  const out = new Set();
+  for (const m of text.matchAll(/\d[\d .,\u00a0]*\d|\d/g)) {
+    let t = m[0].replace(/[\s\u00a0]/g, "");
+    t = t.replace(/[.,]\d{2}$/, "").replace(/[.,]/g, "");
+    const n = parseInt(t, 10);
+    if (n >= 100 && n < 1e9) out.add(n);
+  }
+  return out;
+}
+function matchPay() {
+  const text = $("mt-text").value, box = $("mt-out");
+  if (!text.trim()) { box.innerHTML = ""; return; }
+  const refs = [...new Set((text.toUpperCase().match(/MOV-\d{6}-[A-Z0-9]{4}/g) || []))];
+  const nums = amountsIn(text), seen = new Set(), rows = [];
+  for (const ref of refs) {
+    const o = S.orders.find(x => x.id === ref);
+    if (!o) { rows.push(`<div class="card muted"><b>${esc(ref)}</b> · não existe nesta loja. Confirme a referência.</div>`); continue; }
+    seen.add(o.id);
+    const okAmt = nums.has(o.total);
+    let state, btn = "";
+    if (o.status === "pendente") { state = okAmt ? `<span class="pill good">Valor certo</span>` : `<span class="pill warn">Valor diferente? Esperado ${money(o.total)}</span>`; btn = `<button class="btn sm" type="button" data-act="mt-pay" data-id="${esc(o.id)}">Marcar como paga</button>`; }
+    else state = `<span class="pill">Já está ${esc({pago: "paga", entregue: "entregue", cancelado: "cancelada"}[o.status] || o.status)}</span>`;
+    rows.push(`<div class="card stack" style="gap:6px"><div><b>${esc(o.id)}</b> ${state}</div><small>${esc(o.name || "—")} · ${money(o.total)}</small>${btn}</div>`);
+  }
+  const pend = S.orders.filter(o => o.status === "pendente" && !seen.has(o.id));
+  for (const n of nums) {
+    const c = pend.filter(o => o.total === n);
+    if (c.length === 1) { const o = c[0]; rows.push(`<div class="card stack" style="gap:6px"><div><b>${esc(o.id)}</b> <span class="pill warn">Só pelo valor ${money(n)}, sem referência</span></div><small>${esc(o.name || "—")} · confirme que o pagamento é mesmo desta pessoa</small><button class="btn sm ghost" type="button" data-act="mt-pay" data-id="${esc(o.id)}">Marcar como paga</button></div>`); seen.add(o.id); }
+  }
+  const ready = rows.filter(r => r.includes('data-act="mt-pay"')).length;
+  box.innerHTML = (rows.length ? rows.join("") : `<div class="card muted">Não encontrei nenhuma referência nem valor de uma encomenda por confirmar.</div>`) + (ready > 1 ? `<button class="btn" type="button" data-act="mt-all" style="width:100%">Marcar todas (${ready}) como pagas</button>` : "");
+}
+
+document.addEventListener("change", async e => {
+  if (e.target.id !== "nl-file") return;
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  if (f.size > 300_000) { $("nl-err").textContent = "O ficheiro é demasiado grande (máximo 300 KB)."; return; }
+  let text = await f.text();
+  if (/\.html?$/i.test(f.name) || /^\s*<(!doctype|html|body|p|div|h\d)/i.test(text)) text = htmlToText(text);
+  NL.body = text.replace(/\r\n?/g, "\n").trim().slice(0, 20000);
+  if (!NL.subject.trim()) NL.subject = f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").slice(0, 150);
+  viewCustomers(); toast("Ficheiro carregado. Reveja o texto e guarde.");
+});
 document.addEventListener("input", e => {
   const t = e.target;
-  if (t.id === "o-q") { UI.oq = t.value; orderList(); }
+  if (t.id === "mt-text") matchPay();
+  else if (t.id === "nl-subject") NL.subject = t.value;
+  else if (t.id === "nl-body") NL.body = t.value;
+  else if (t.id === "s-q") { UI.sq = t.value; subList(); }
+  else if (t.id === "o-q") { UI.oq = t.value; orderList(); }
   else if (t.id === "c-q") { UI.cq = t.value; customerList(); }
   else if (t.id === "p-q") { UI.q = t.value; UI.limit = 60; productList(); }
   else if (["pf-price", "pf-cost", "pf-promo"].includes(t.id) || (t.dataset && t.dataset.o)) pfCalc();
@@ -893,6 +1026,32 @@ document.addEventListener("click", async e => {
     case "cust-pw": { CP = (S.customers || []).find(x => x.id === +id); if (!CP) break; $("cp-info").textContent = `${CP.name || "(sem nome)"} · ${CP.email}`; $("cp-pw").value = ""; $("cp-err").textContent = ""; $("dlg-cpw").showModal(); break; }
     case "cp-gen": { const ch = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"; $("cp-pw").value = Array.from(crypto.getRandomValues(new Uint8Array(10)), x => ch[x % ch.length]).join(""); break; }
     case "cust-del": { const c = (S.customers || []).find(x => x.id === +id); if (c && await ask("Apagar conta", `Apagar a conta de ${c.email}? As encomendas ficam guardadas, mas o cliente deixa de poder entrar.`, "Apagar")) { if (await act(() => api("DELETE", "/api/admin/customers/" + id), "Conta apagada")) load(true); } break; }
+    case "match-open": $("mt-text").value = ""; $("mt-out").innerHTML = ""; $("dlg-match").showModal(); break;
+    case "mt-pay": { if (await act(() => api("PATCH", "/api/admin/orders/" + id, {status: "pago"}), "Encomenda paga ✓")) { await load(true); matchPay(); } break; }
+    case "mt-all": { const ids = [...$("mt-out").querySelectorAll('[data-act="mt-pay"]')].map(x => x.dataset.id); if (!(await ask("Marcar como pagas", `Marcar ${ids.length} encomendas como pagas? Confirme que viu cada pagamento.`, "Marcar todas"))) break; for (const i of ids) await act(() => api("PATCH", "/api/admin/orders/" + i, {status: "pago"})); toast("Encomendas pagas ✓"); await load(true); matchPay(); break; }
+    case "csub": UI.csub = id; viewCustomers(); break;
+    case "sub-toggle": { const x = (S.subscribers || []).find(y => y.id === +id); if (!x) break; const v = b.checked; if (await act(() => api("PATCH", "/api/admin/subscribers/" + id, {active: v}), v ? "Vai receber a newsletter ✓" : "Deixa de receber a newsletter")) { x.active = v ? 1 : 0; viewCustomers(); } else b.checked = !v; break; }
+    case "sub-del": { const x = (S.subscribers || []).find(y => y.id === +id); if (x && await ask("Apagar subscritor", `Apagar ${x.email} da lista?`, "Apagar")) { if (await act(() => api("DELETE", "/api/admin/subscribers/" + id), "Subscritor apagado")) load(true); } break; }
+    case "sub-add": $("sa-email").value = ""; $("sa-name").value = ""; $("sa-err").textContent = ""; $("dlg-sub").showModal(); break;
+    case "sub-all": { const v = id === "1"; if (await ask(v ? "Marcar todos" : "Desmarcar todos", v ? "Todos os subscritores passam a receber a newsletter. Só faça isto se todos autorizaram." : "Nenhum subscritor vai receber a newsletter até voltar a marcar.", "Confirmar")) { if (await act(() => api("POST", "/api/admin/subscribers/all", {active: v}), "Feito ✓")) load(true); } break; }
+    case "sub-copy": { const l = nlMails(); if (!l.length) { toast("Ninguém tem o visto.", true); break; } toast((await copyText(l.join(", "))) ? l.length + " emails copiados ✓" : "Não foi possível copiar", false); break; }
+    case "sub-csv": download("movisom-newsletter-" + today() + ".csv", "\ufeff" + [["Nome", "Email", "Recebe", "Inscrito em"].join(";"), ...(S.subscribers || []).map(x => [x.name, x.email, x.active ? "sim" : "não", x.created_at].map(csvCell).join(";"))].join("\n"), "text/csv"); break;
+    case "nl-new": NL = {id: null, subject: "", body: ""}; viewCustomers(); break;
+    case "nl-edit": { const n = nlById(id); if (n) { NL = {id: n.id, subject: n.subject, body: n.body}; viewCustomers(); window.scrollTo(0, 0); } break; }
+    case "nl-save": { $("nl-err").textContent = ""; if (!NL.subject.trim() || !NL.body.trim()) { $("nl-err").textContent = "Escreva o assunto e o texto."; break; }
+      try { await api(NL.id ? "PUT" : "POST", "/api/admin/newsletters" + (NL.id ? "/" + NL.id : ""), {subject: NL.subject, body: NL.body}); NL = {id: null, subject: "", body: ""}; toast("Rascunho guardado ✓"); await load(true); } catch (err) { $("nl-err").textContent = err.message; } break; }
+    case "nl-del": { const n = nlById(id); if (n && await ask("Apagar newsletter", `Apagar «${n.subject}»?`, "Apagar")) { if (await act(() => api("DELETE", "/api/admin/newsletters/" + id), "Newsletter apagada")) load(true); } break; }
+    case "nl-copy-mails": { const l = nlMails(); toast(l.length ? ((await copyText(l.join(", "))) ? l.length + " emails copiados ✓" : "Não foi possível copiar") : "Ninguém tem o visto.", !l.length); break; }
+    case "nl-copy-text": { const n = nlById(id); if (n) toast((await copyText(n.subject + "\n\n" + n.body)) ? "Texto copiado ✓" : "Não foi possível copiar"); break; }
+    case "nl-mailto": { const n = nlById(id); if (!n) break; const body = n.body + "\n\n—\nMovisom Angola · Benguela\nPara deixar de receber estes emails, responda com a palavra CANCELAR."; location.href = "mailto:?subject=" + encodeURIComponent(n.subject) + "&body=" + encodeURIComponent(body); toast("Cole os emails copiados no campo Bcc."); break; }
+    case "nl-done": { const n = nlById(id); if (!n) break; const c = nlMails().length; if (await ask("Marcar como enviada", `Marcar «${n.subject}» como enviada a ${c} pessoas? Conta para o limite de 3 por semana.`, "Marcar")) { if (await act(() => api("POST", `/api/admin/newsletters/${id}/sent`, {count: c}), "Marcada como enviada ✓")) load(true); } break; }
+    case "nl-send": { const n = nlById(id); if (!n) break; const c = nlMails().length;
+      if (!c) { toast("Ninguém tem o visto para receber.", true); break; }
+      if (!(S.mail && S.mail.auto)) { toast("O envio automático está desligado. Use «Copiar emails» e «Abrir no email».", true); break; }
+      const warn = sentThisWeek() >= 3 ? " Atenção: já enviou 3 esta semana." : "";
+      if (!(await ask("Enviar newsletter", `Enviar «${n.subject}» a ${c} pessoas com visto?${warn} Não se pode desfazer.`, "Enviar"))) break;
+      try { const r = await api("POST", `/api/admin/newsletters/${id}/send`, {again: n.status === "enviada"}); toast(`Enviada a ${r.sent} pessoas ✓`); await load(true); } catch (err) { toast(err.message, true); }
+      break; }
     case "cust-orders": UI.oq = b.dataset.q; UI.ostatus = "todas"; tab = "encomendas"; render(); window.scrollTo(0, 0); break;
     case "new-sale": SF = []; $("sf-search").value = ""; $("sf-name").value = ""; $("sf-phone").value = ""; $("sf-err").textContent = ""; sfSugg(); sfPaint(); $("dlg-sale").showModal(); break;
     case "exp-edit": editingExpense = +id; viewExpenses(); window.scrollTo(0, 0); break;
@@ -924,6 +1083,11 @@ $("track-form-a").addEventListener("submit", async e => {
   if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
   try { await api("PATCH", "/api/admin/orders/" + TK.id, {track_url: url, track_note: $("tk-note").value.trim()}); $("dlg-track").close(); toast("Rastreio guardado ✓"); load(true); }
   catch (err) { $("tk-err").textContent = err.message; }
+});
+$("sub-form").addEventListener("submit", async e => {
+  e.preventDefault(); $("sa-err").textContent = "";
+  try { await api("POST", "/api/admin/subscribers", {email: $("sa-email").value.trim(), name: $("sa-name").value.trim()}); $("dlg-sub").close(); toast("Subscritor adicionado ✓"); load(true); }
+  catch (err) { $("sa-err").textContent = err.message; }
 });
 $("cpw-form").addEventListener("submit", async e => {
   e.preventDefault(); $("cp-err").textContent = "";
