@@ -841,7 +841,7 @@ async function saveReview(request, env) {
   const bought = await env.DB.prepare("SELECT items FROM orders WHERE customer_id = ? AND status IN ('pago','entregue') ORDER BY created_at DESC LIMIT 200").bind(c.id).all();
   const verified = bought.results.some(o => parseJson(o.items, []).some(i => i.id === pid)) ? 1 : 0;
   // quem altera a avaliação mantém a resposta da loja; se a loja a escondeu, continua escondida
-  await env.DB.prepare("INSERT INTO reviews (product_id, customer_id, name, stars, text, rec, verified) VALUES (?,?,?,?,?,?,?) ON CONFLICT(product_id, customer_id) DO UPDATE SET name = excluded.name, stars = excluded.stars, text = excluded.text, rec = excluded.rec, verified = excluded.verified, created_at = datetime('now')")
+  await env.DB.prepare("INSERT INTO reviews (product_id, customer_id, name, stars, text, rec, verified, hidden) VALUES (?,?,?,?,?,?,?,1) ON CONFLICT(product_id, customer_id) DO UPDATE SET name = excluded.name, stars = excluded.stars, text = excluded.text, rec = excluded.rec, verified = excluded.verified, hidden = 1, created_at = datetime('now')")
     .bind(pid, c.id, shortName(c.name), stars, text, b.rec === true ? 1 : 0, verified).run();
   dropCache();
   return json({ ok: true, verified: !!verified });
