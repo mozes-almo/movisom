@@ -171,7 +171,8 @@ dialog .foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;posit
 <section id="login" hidden>
   <form id="login-form" class="card">
     <div class="logo">Movisom · Painel</div>
-    <p class="muted" style="margin:0">Área reservada à loja. Entre com a palavra-passe do painel.</p>
+    <p class="muted" style="margin:0">Área reservada à loja. Entre com o email e a palavra-passe de administrador.</p>
+    <label class="f">Email de administrador<input type="email" id="admin-email" autocomplete="username" required></label>
     <label class="f">Palavra-passe<input type="password" id="pw" autocomplete="current-password" required></label>
     <div class="err" id="login-err" role="alert"></div>
     <button class="btn" type="submit">Entrar</button>
@@ -969,7 +970,7 @@ async function start() {
 }
 $("login-form").addEventListener("submit", async e => {
   e.preventDefault(); $("login-err").textContent = "";
-  try { const r = await api("POST", "/api/admin/login", {password: $("pw").value}); token = r.token; try { sessionStorage.setItem("movisom-token", token); } catch (x) {} start(); }
+  try { const r = await api("POST", "/api/admin/login", {email: $("admin-email").value, password: $("pw").value}); token = r.token; try { sessionStorage.setItem("movisom-token", token); } catch (x) {} start(); }
   catch (err) { $("login-err").textContent = err.message; }
 });
 $("logout").onclick = () => logout();
