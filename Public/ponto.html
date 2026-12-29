@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0369a1">
+<title>Ponto · Movisom Angola</title>
+<style>
+:root{--bg:#eef4fa;--card:#fff;--ink:#0b2136;--muted:#5b6f84;--line:#d6e2ee;--blue:#0369a1;--blue2:#0b4f87;--green:#0f9d58;--red:#d93025;--soft:#e8f2fb}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1622;--card:#12263a;--ink:#e8f1fa;--muted:#9bb2c7;--line:#233b52;--blue:#4aa8e8;--blue2:#2f86c4;--soft:#173250}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+.wrap{max-width:460px;margin:0 auto;display:grid;gap:14px}
+header{display:flex;align-items:center;gap:10px;padding:6px 2px}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#0b4f87,#0ea5e9);display:grid;place-items:center;color:#fff;font-weight:800;font-size:19px}
+header b{font-size:18px;display:block;line-height:1.1}header small{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 6px 22px rgba(3,40,80,.08);display:grid;gap:14px}
+h1{font-size:20px;margin:0}
+p{margin:0}.muted{color:var(--muted)}
+label{display:grid;gap:6px;font-weight:600;font-size:14px;color:var(--muted)}
+input[type=text],input[type=tel],input[type=password]{width:100%;font:inherit;font-size:30px;letter-spacing:.4em;text-align:center;padding:14px 10px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus{outline:3px solid color-mix(in srgb,var(--blue) 35%,transparent);border-color:var(--blue)}
+.chk{display:flex;gap:10px;align-items:center;font-weight:500;color:var(--muted)}
+.chk input{width:20px;height:20px}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px 18px;cursor:pointer;color:#fff;background:var(--blue);min-height:50px}
+button:active{transform:scale(.99)}
+button:disabled{opacity:.55}
+button.ghost{background:transparent;color:var(--blue);border:1.5px solid var(--line)}
+button.big{width:100%;min-height:84px;font-size:24px;border-radius:20px;letter-spacing:.02em}
+button.in{background:var(--green)}button.out{background:var(--red)}
+.err{color:var(--red);font-weight:600;min-height:1.2em}
+.ok{color:var(--green);font-weight:700}
+.who{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.who b{font-size:20px}
+.state{border-radius:16px;padding:14px;text-align:center;background:var(--soft)}
+.state.on{background:color-mix(in srgb,var(--green) 16%,var(--card));border:1.5px solid var(--green)}
+.state .t{font-size:38px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--soft);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:13px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-variant-numeric:tabular-nums}
+li span:first-child{color:var(--muted);min-width:0}
+li span:last-child{white-space:nowrap;font-weight:700}
+.confirm{display:grid;gap:10px;text-align:center}
+.confirm .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="logo">M</div><div><b>Movisom Angola</b><small>Registo de ponto</small></div></header>
+
+  <section class="card" id="login">
+    <h1>Entrar</h1>
+    <p class="muted">Escreva o seu código de 6 números. Se não o tem, peça à chefia.</p>
+    <form id="login-form" style="display:grid;gap:12px" autocomplete="off">
+      <label>O seu código
+        <input id="code" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="••••••" aria-label="Código de 6 números">
+      </label>
+      <label class="chk"><input type="checkbox" id="remember"> Lembrar neste telemóvel</label>
+      <div class="err" id="login-err" role="alert"></div>
+      <button type="submit" id="login-btn">Entrar</button>
+    </form>
+  </section>
+
+  <section id="main" hidden style="display:grid;gap:14px">
+    <div class="card">
+      <div class="who"><div><b id="name"></b><div class="muted" id="role"></div></div><button class="ghost" id="logout" type="button" style="min-height:42px;padding:8px 14px">Sair da conta</button></div>
+      <div class="state" id="state"><div class="muted" id="state-label"></div><div class="t" id="timer">00:00:00</div><div class="muted" id="state-since"></div></div>
+      <div id="act">
+        <button class="big in" id="btn-in" type="button">▶ Registar ENTRADA</button>
+        <button class="big out" id="btn-out" type="button" hidden>■ Registar SAÍDA</button>
+      </div>
+      <div class="confirm" id="confirm" hidden>
+        <p><b id="confirm-text"></b></p>
+        <div class="row"><button class="ghost" id="confirm-no" type="button">Cancelar</button><button id="confirm-yes" type="button" class="out">Confirmar saída</button></div>
+      </div>
+      <div class="err" id="err" role="alert"></div>
+      <div class="ok" id="okmsg" role="status"></div>
+    </div>
+    <div class="card">
+      <div class="stats"><div class="stat"><b id="s-today">0h 00min</b><span>Hoje</span></div><div class="stat"><b id="s-month">0h 00min</b><span>Este mês</span></div></div>
+      <div><b>Últimos turnos</b></div>
+      <ul id="recent"></ul>
+    </div>
+  </section>
+  <p class="muted" style="text-align:center;font-size:13px">As horas são as de Angola e vêm do servidor, não do telemóvel.</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = "movisom-ponto-code", code = "", off = 0, openAt = null, tick = null, busy = false;
+  var tz = "Africa/Luanda";
+  var fTime = new Intl.DateTimeFormat("pt-PT", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
+  var fDay = new Intl.DateTimeFormat("pt-PT", { timeZone: tz, weekday: "short", day: "2-digit", month: "2-digit" });
+  var dur = function (m) { m = Math.max(0, Math.round(m)); return Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "min"; };
+  var nowMs = function () { return Date.now() + off; };
+
+  function api(path, body) {
+    return fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || "Erro. Tente de novo."); e.status = r.status; throw e; } return j; });
+    });
+  }
+  function paint(s) {
+    off = Date.parse(s.now) - Date.now();
+    $("name").textContent = s.name; $("role").textContent = s.role || "";
+    $("s-today").textContent = dur(s.today_min); $("s-month").textContent = dur(s.month_min);
+    openAt = s.open ? Date.parse(s.open) : null;
+    var on = !!openAt;
+    $("state").className = "state" + (on ? " on" : "");
+    $("state-label").textContent = on ? "A trabalhar" : "Fora do trabalho";
+    $("state-since").textContent = on ? "Entrada às " + fTime.format(new Date(openAt)) : "Carregue em «Registar ENTRADA» quando chegar.";
+    $("btn-in").hidden = on; $("btn-out").hidden = !on; $("confirm").hidden = true; $("act").hidden = false;
+    var ul = $("recent"); ul.innerHTML = "";
+    if (!s.recent.length) { var e = document.createElement("li"); e.textContent = "Ainda não há turnos."; ul.appendChild(e); }
+    s.recent.forEach(function (x) {
+      var li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span");
+      a.textContent = fDay.format(new Date(Date.parse(x.start))) + " · " + fTime.format(new Date(Date.parse(x.start))) + "–" + fTime.format(new Date(Date.parse(x.end)));
+      b.textContent = dur(x.min); li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+    });
+    clearInterval(tick);
+    var run = function () {
+      if (!openAt) { $("timer").textContent = "00:00:00"; return; }
+      var t = Math.max(0, Math.floor((nowMs() - openAt) / 1000));
+      $("timer").textContent = [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map(function (n) { return String(n).padStart(2, "0"); }).join(":");
+    };
+    run(); tick = setInterval(run, 1000);
+  }
+  function show(on) { $("login").hidden = on; $("main").hidden = !on; }
+  function enter(c, remember) {
+    $("login-err").textContent = ""; $("login-btn").disabled = true;
+    return api("/api/ponto/status", { code: c }).then(function (s) {
+      code = c; try { if (remember) localStorage.setItem(KEY, c); else localStorage.removeItem(KEY); } catch (e) {}
+      show(true); paint(s); $("code").value = "";
+    }).catch(function (e) {
+      try { if (e.status === 401) localStorage.removeItem(KEY); } catch (x) {}
+      show(false); $("login-err").textContent = e.message;
+    }).then(function () { $("login-btn").disabled = false; });
+  }
+  function clock(action) {
+    if (busy) return; busy = true; $("err").textContent = ""; $("okmsg").textContent = "";
+    $("btn-in").disabled = $("btn-out").disabled = true;
+    api("/api/ponto/clock", { code: code, action: action }).then(function (r) {
+      paint(r);
+      $("okmsg").textContent = action === "in" ? "Entrada registada às " + fTime.format(new Date(Date.parse(r.at))) + " ✓" : "Saída registada às " + fTime.format(new Date(Date.parse(r.at))) + " · turno de " + dur(r.minutes) + " ✓";
+    }).catch(function (e) {
+      $("err").textContent = e.message;
+      if (e.status === 409) api("/api/ponto/status", { code: code }).then(paint).catch(function () {});
+    }).then(function () { busy = false; $("btn-in").disabled = $("btn-out").disabled = false; });
+  }
+  $("login-form").addEventListener("submit", function (e) { e.preventDefault(); enter($("code").value.replace(/\D/g, ""), $("remember").checked); });
+  $("btn-in").addEventListener("click", function () { clock("in"); });
+  $("btn-out").addEventListener("click", function () {
+    $("confirm-text").textContent = "Registar a saída agora, às " + fTime.format(new Date(nowMs())) + "?";
+    $("act").hidden = true; $("confirm").hidden = false;
+  });
+  $("confirm-no").addEventListener("click", function () { $("confirm").hidden = true; $("act").hidden = false; });
+  $("confirm-yes").addEventListener("click", function () { $("confirm").hidden = true; $("act").hidden = false; clock("out"); });
+  $("logout").addEventListener("click", function () { try { localStorage.removeItem(KEY); } catch (e) {} code = ""; clearInterval(tick); show(false); $("remember").checked = false; });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && code && !$("main").hidden) api("/api/ponto/status", { code: code }).then(paint).catch(function () {}); });
+  var saved = ""; try { saved = localStorage.getItem(KEY) || ""; } catch (e) {}
+  if (/^\d{6}$/.test(saved)) { $("remember").checked = true; enter(saved, true); }
+})();
+</script>
+</body>
+</html>
