@@ -1635,16 +1635,39 @@ async function loadCampaignEditor() {
   } catch(e) { el("camp-status").textContent = e.message; }
 }
 async function loadShippingEditor() {
-  const f = $("ship-fee"), b = $("ship-save"), st = $("ship-status");
+  const f = $("ship-fee"), fr = $("ship-free"), box = $("ship-zones"), add = $("zone-add"), b = $("ship-save"), st = $("ship-status");
+  const row = (z = {name: "", fee: ""}) => {
+    const d = document.createElement("div");
+    d.className = "zone-row";
+    d.style.cssText = "display:grid;grid-template-columns:1fr 112px 40px;gap:8px;align-items:center";
+    d.innerHTML = `<input class="z-name" maxlength="40" placeholder="Zona (ex.: Benguela)" aria-label="Nome da zona"><input class="z-fee" type="number" inputmode="numeric" min="0" step="100" placeholder="Kz" aria-label="Custo da zona em Kz"><button type="button" class="btn ghost z-del" aria-label="Remover zona" title="Remover" style="min-height:44px;padding:0;font-size:22px;line-height:1">×</button>`;
+    d.querySelector(".z-name").value = z.name; d.querySelector(".z-fee").value = z.fee;
+    d.querySelector(".z-del").onclick = () => d.remove();
+    box.appendChild(d);
+    return d;
+  };
   try {
     const r = await api("GET", "/api/admin/shipping");
-    f.value = r.fee; f.disabled = false; b.disabled = false;
+    f.value = r.fee; fr.value = r.free || 0; box.innerHTML = "";
+    (r.zones || []).forEach(z => row(z));
+    f.disabled = fr.disabled = add.disabled = b.disabled = false;
+    add.onclick = () => { if (box.children.length >= 30) return; row().querySelector(".z-name").focus(); };
     b.onclick = async () => {
-      const n = Number(f.value);
-      if (f.value === "" || !Number.isInteger(n) || n < 0) { st.textContent = "Escreva um valor inteiro em Kz (0 = grátis)."; st.style.color = "var(--bad)"; return; }
+      const bad = m => { st.textContent = m; st.style.color = "var(--bad)"; };
+      const n = Number(f.value), free = fr.value === "" ? 0 : Number(fr.value);
+      if (f.value === "" || !Number.isInteger(n) || n < 0) return bad("Escreva um valor inteiro em Kz (0 = grátis).");
+      if (!Number.isInteger(free) || free < 0) return bad("«Grátis a partir de»: escreva um valor inteiro em Kz (0 = desligado).");
+      const zones = [];
+      for (const d of box.children) {
+        const name = d.querySelector(".z-name").value.trim(), fv = d.querySelector(".z-fee").value;
+        if (!name && fv === "") continue;              // linha vazia: ignora
+        if (!name) return bad("Uma zona está sem nome.");
+        if (fv === "" || !Number.isInteger(Number(fv)) || Number(fv) < 0) return bad("Zona «" + name + "»: escreva o custo em Kz.");
+        zones.push({name, fee: Number(fv)});
+      }
       b.disabled = true;
-      try { await api("PUT", "/api/admin/shipping", {fee: n}); st.textContent = "Guardado ✓ Actualize a loja para ver o valor novo."; st.style.color = "var(--good)"; }
-      catch (e) { st.textContent = e.message; st.style.color = "var(--bad)"; }
+      try { await api("PUT", "/api/admin/shipping", {fee: n, free, zones}); st.textContent = "Guardado ✓ Actualize a loja para ver os valores novos."; st.style.color = "var(--good)"; }
+      catch (e) { bad(e.message); }
       finally { b.disabled = false; }
     };
   } catch (e) { st.textContent = e.message; }
@@ -1655,6 +1678,12 @@ function viewSettings() {
     <div class="card stack" id="ship-card"><div><h3 style="margin:0">🚚 Custo de entrega</h3>
       <p class="muted" style="margin:4px 0 0">Este valor é somado à encomenda quando o cliente escolhe <b>Entrega</b>. <b>Levantar na loja</b> é sempre grátis. Ponha 0 para entrega grátis.</p></div>
       <label class="f">Custo de entrega (Kz)<input id="ship-fee" type="number" inputmode="numeric" min="0" max="10000000" step="100" placeholder="ex.: 3000" disabled></label>
+      <label class="f">Entrega grátis a partir de (Kz)<input id="ship-free" type="number" inputmode="numeric" min="0" step="1000" placeholder="0 = desligado" disabled>
+        <small class="muted">Se o total dos produtos chegar a este valor, a entrega é grátis. Ponha 0 para não usar.</small></label>
+      <div class="f"><span>Custo por zona (opcional)</span>
+        <small class="muted">Se acrescentar zonas (uma cidade ou província), o cliente escolhe a zona e paga o valor dela. Quem escolher «Outra localidade» paga o custo de entrega acima.</small>
+        <div id="ship-zones" class="stack" style="gap:8px;margin-top:8px"></div>
+        <button class="btn ghost" id="zone-add" type="button" style="min-height:44px;margin-top:8px" disabled>+ Adicionar zona</button></div>
       <button class="btn" id="ship-save" type="button" disabled style="min-height:48px">Guardar custo de entrega</button>
       <p id="ship-status" role="status" class="muted" style="margin:0"></p></div>
     <div class="card stack campc" id="campaign-card"><div><h3 style="margin:0">🏷 Campanha da loja</h3>
