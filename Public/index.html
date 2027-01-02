@@ -871,6 +871,11 @@ fieldset legend{font-size:15px;font-weight:750;padding:0;margin:0 0 8px;letter-s
 .option a{color:var(--accent-dark);font-weight:600}
 .ship-sum{border-radius:14px;background:#f7fafc;border-color:rgba(8,40,70,.08);padding:12px 14px}
 .ship-sum .st{font-size:17px}
+
+/* linha de entrega: nunca fica cortada (mesmo com letra grande) */
+.ship-line{display:block;white-space:normal;line-height:1.45;font-size:11.5px;letter-spacing:-.01em}
+.ship-line svg{display:inline-block;vertical-align:-3px;margin-right:5px}
+.ship-line span{display:inline}
 </style>
 </head>
 <body>
@@ -1577,7 +1582,7 @@ const SHIP = Number.isInteger(SHIPCFG.fee) && SHIPCFG.fee >= 0 ? SHIPCFG.fee : 3
 const SHIP_FREE = Number.isInteger(SHIPCFG.free) && SHIPCFG.free > 0 ? SHIPCFG.free : 0;   // entrega grátis a partir deste total (0 = desligado)
 const ZONES = Array.isArray(SHIPCFG.zones) ? SHIPCFG.zones.filter(z => z && z.name && Number.isInteger(z.fee)) : [];
 const SHIP_MIN = ZONES.length ? Math.min(SHIP, ...ZONES.map(z => z.fee)) : SHIP;
-const shipLine = () => `<div class="ship-line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v9H3V6Zm11 3h4l3 3v3h-2a2.5 2.5 0 0 0-5 0h-1V9ZM7 15.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm10 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z" transform="translate(0 -1)"/></svg><span>Loja: <b class="ship-free">grátis</b><br>Entrega: <b>${SHIP_MIN ? (ZONES.length ? "desde " : "") + money(SHIP_MIN) : "grátis"}</b></span></div>`;
+const shipLine = () => `<div class="ship-line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v9H3V6Zm11 3h4l3 3v3h-2a2.5 2.5 0 0 0-5 0h-1V9ZM7 15.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm10 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z" transform="translate(0 -1)"/></svg><span>Loja: <b class="ship-free">grátis</b><br>Entrega: <b>${SHIP_MIN ? (ZONES.length ? "de " : "") + money(SHIP_MIN) : "grátis"}</b></span></div>`;
 const campaign = CATALOG && CATALOG.campaign || {label:"Promoção",heading:"Ofertas Movisom",color:"#d70026",active:1};
 const campaignPill = () => campaign.active && /^#[0-9a-fA-F]{6}$/.test(campaign.color) ? '<div class="promo-pill" style="background:'+campaign.color+'">'+String(campaign.label).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+'</div>' : "";
 const campaignHeading = document.querySelector("#destaques h2");
